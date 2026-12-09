@@ -1,0 +1,996 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="color-scheme" content="dark">
+<title>Derrick's I-12 Commute</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap">
+<style>
+:root{color-scheme:dark;--bg:#07090D;--panel:rgba(20,24,32,.72);--line:rgba(255,255,255,.07);--line2:rgba(255,255,255,.12);--text:#F4F6FA;--muted:#A3ABB9;--faint:#69718A;--accent:#FF8A5C;--accent2:#FFB36B;--warn:#F2B35E;--green:#5BE3A0;--yellow:#F7CF5C;--orange:#FF9D6E;--red:#FF5C6C}
+*{box-sizing:border-box}
+[hidden]{display:none!important}
+html{background:var(--bg)}
+body{margin:0;color:var(--text);font:15px/1.55 Inter,-apple-system,BlinkMacSystemFont,"SF Pro Display","Segoe UI",Roboto,sans-serif;font-variant-numeric:tabular-nums;-webkit-font-smoothing:antialiased;min-height:100vh;
+background:radial-gradient(900px 500px at 15% -10%,rgba(255,138,92,.16),transparent 60%),radial-gradient(800px 500px at 100% 0%,rgba(91,140,255,.12),transparent 60%),var(--bg)}
+.wrap{max-width:920px;margin:0 auto;padding:0 20px 48px}
+.top{position:sticky;top:0;z-index:5;display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap;padding:16px 0;margin-bottom:4px;background:linear-gradient(var(--bg) 40%,rgba(7,9,13,0));backdrop-filter:blur(10px);-webkit-backdrop-filter:blur(10px)}
+.brand{display:flex;align-items:center;gap:10px}
+.live{display:inline-flex;align-items:center;gap:6px;font-size:11px;font-weight:700;letter-spacing:.12em;color:var(--green);background:rgba(91,227,160,.10);border:1px solid rgba(91,227,160,.25);padding:4px 9px;border-radius:999px}
+.live i{width:7px;height:7px;border-radius:50%;background:var(--green);box-shadow:0 0 0 0 rgba(91,227,160,.7);animation:pulse 2s infinite}
+@keyframes pulse{0%{box-shadow:0 0 0 0 rgba(91,227,160,.6)}70%{box-shadow:0 0 0 9px rgba(91,227,160,0)}100%{box-shadow:0 0 0 0 rgba(91,227,160,0)}}
+.eyebrow{font-size:11px;font-weight:600;letter-spacing:.12em;text-transform:uppercase;color:var(--muted)}
+.seg{display:inline-flex;padding:4px;gap:4px;background:rgba(255,255,255,.04);border:1px solid var(--line2);border-radius:14px}
+.seg button{background:transparent;color:var(--muted);border:0;padding:8px 14px;border-radius:10px;font:600 13px Inter,inherit;cursor:pointer;transition:all .2s}
+.seg button:hover{color:var(--text)}
+.seg button.on{background:linear-gradient(135deg,var(--accent),var(--accent2));color:#140A05;box-shadow:0 6px 18px rgba(255,138,92,.35)}
+.panel{position:relative;background:var(--panel);border:1px solid var(--line);border-radius:22px;padding:22px 24px;margin-top:16px;backdrop-filter:blur(18px);-webkit-backdrop-filter:blur(18px);box-shadow:inset 0 1px 0 rgba(255,255,255,.05),0 20px 50px rgba(0,0,0,.45);animation:rise .4s ease both}
+@keyframes rise{from{opacity:0;transform:translateY(6px)}to{opacity:1;transform:none}}
+.panel.alert{border-color:rgba(242,179,94,.45);background:linear-gradient(135deg,rgba(242,179,94,.12),rgba(20,24,32,.72) 55%)}
+.panel.alert::before{content:"";position:absolute;inset:0 auto 0 0;width:4px;border-radius:22px 0 0 22px;background:var(--warn)}
+#main{padding:28px 28px 24px}
+.greet{font-size:14px;font-weight:600;margin-bottom:6px;background:linear-gradient(90deg,var(--accent),var(--accent2));-webkit-background-clip:text;background-clip:text;color:transparent}
+h1{font-size:38px;font-weight:800;letter-spacing:-.03em;line-height:1.1;margin:10px 0 8px}
+.sub{color:var(--muted);margin:0;max-width:62ch}
+.listen{display:flex;gap:10px;align-items:center;flex-wrap:wrap;margin-top:18px}
+.btnp{display:inline-flex;align-items:center;gap:8px;background:linear-gradient(135deg,var(--accent),var(--accent2));color:#140A05;border:0;border-radius:12px;padding:10px 18px;font:700 13px Inter,inherit;cursor:pointer;box-shadow:0 8px 22px rgba(255,138,92,.30);transition:transform .15s,box-shadow .15s}
+.btnp::before{content:"";width:0;height:0;border-left:8px solid #140A05;border-top:5px solid transparent;border-bottom:5px solid transparent}
+.btnp:hover{transform:translateY(-1px);box-shadow:0 12px 28px rgba(255,138,92,.4)}
+.btnp:disabled{opacity:.6;cursor:wait;transform:none}
+.btn{background:rgba(255,255,255,.04);border:1px solid var(--line2);color:var(--text);border-radius:12px;padding:8px 14px;font:600 13px Inter,inherit;cursor:pointer;transition:background .15s}
+.btn:hover{background:rgba(255,255,255,.09)}
+.lnk{font-size:12px;color:var(--muted);text-decoration:underline;text-decoration-color:rgba(163,171,185,.4);text-underline-offset:3px}
+.lnote{font-size:12px;color:var(--faint);margin-top:8px}
+.roads{margin-top:22px}
+.strip{position:relative;display:grid;gap:8px;margin-top:16px}
+.cell{position:relative;border-radius:16px;padding:14px 4px 16px;text-align:center;border:1px solid var(--line);background:rgba(255,255,255,.03);transition:transform .2s;overflow:hidden}
+.cell::after{content:"";position:absolute;left:0;right:0;bottom:0;height:4px;background:currentColor;box-shadow:0 0 14px currentColor}
+.cell:hover{transform:translateY(-2px)}
+.cell .v{font-size:24px;font-weight:800;letter-spacing:-.02em;color:var(--text)}
+.cell .lbl{font-size:11px;color:var(--muted);margin-top:8px;line-height:1.3;padding:0 4px}
+.cell .lbl b{display:block;color:var(--text);font-weight:700}
+.cell .u{font-size:10px;font-weight:600;letter-spacing:.1em;text-transform:uppercase;color:var(--muted)}
+.cell.worst{border-color:rgba(255,92,108,.6);box-shadow:0 0 0 1px rgba(255,92,108,.4),0 0 24px rgba(255,92,108,.25)}
+.b-green{color:var(--green);background:linear-gradient(180deg,rgba(91,227,160,.10),rgba(91,227,160,.02))}
+.b-yellow{color:var(--yellow);background:linear-gradient(180deg,rgba(247,207,92,.12),rgba(247,207,92,.02))}
+.b-orange{color:var(--orange);background:linear-gradient(180deg,rgba(255,157,110,.14),rgba(255,157,110,.03))}
+.b-red{color:var(--red);background:linear-gradient(180deg,rgba(255,92,108,.18),rgba(255,92,108,.04))}
+.b-closed{color:#C9CED8;background:rgba(255,255,255,.06)}
+.b-none{color:#2E3442}
+.names{display:grid;gap:8px;margin-top:8px}
+.names div{font-size:11px;color:var(--muted);text-align:center;line-height:1.3}
+.legend{display:flex;gap:16px;flex-wrap:wrap;margin-top:16px;font-size:12px;color:var(--muted)}
+.legend i{display:inline-block;width:8px;height:8px;border-radius:50%;margin-right:6px;vertical-align:1px}
+.stamp{font-size:12px;color:var(--faint);margin-top:10px}
+.stamp::before{content:"";display:inline-block;width:6px;height:6px;border-radius:50%;background:var(--faint);margin-right:7px;vertical-align:1px}
+.err{color:var(--red);font-size:13px;margin-top:10px}
+.pick{font-size:22px;font-weight:750;letter-spacing:-.02em;margin:10px 0 2px}
+.pick.alt{background:linear-gradient(90deg,var(--accent),var(--accent2));-webkit-background-clip:text;background-clip:text;color:transparent}
+.rows{margin-top:10px}
+.row{display:flex;justify-content:space-between;align-items:center;gap:12px;padding:12px 4px;border-top:1px solid var(--line);font-size:14px}
+.row:first-child{border-top:0}
+.row .n{font-weight:600}
+.row .d{color:var(--muted);text-align:right}
+#routeRows{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px}
+#routeRows .row{flex-direction:column;align-items:flex-start;border:1px solid var(--line);border-radius:16px;padding:14px 16px;background:rgba(255,255,255,.03)}
+#routeRows .row .d{text-align:left}
+.row.rt{cursor:pointer;transition:all .2s}
+.row.rt:hover{background:rgba(255,255,255,.07);transform:translateY(-2px)}
+.row.rt-on{border-color:rgba(255,138,92,.6)!important;box-shadow:0 0 0 1px rgba(255,138,92,.35),0 10px 26px rgba(255,138,92,.12)}
+.row.rt-on .n{color:var(--accent)}
+.rt-best .n::after{content:"FASTEST";font-size:10px;font-weight:700;letter-spacing:.08em;color:var(--green);background:rgba(91,227,160,.12);border-radius:999px;padding:2px 7px;margin-left:8px;vertical-align:2px}
+.flag{color:var(--warn);font-size:12px}
+.links{display:flex;gap:8px;flex-wrap:wrap;margin-top:14px}
+.links a{font-size:12px;font-weight:600;padding:6px 12px;border:1px solid var(--line2);border-radius:999px;color:var(--text);text-decoration:none;background:rgba(255,255,255,.03);transition:background .15s}
+.links a:hover{background:rgba(255,255,255,.09)}
+#destRecent a.on,#mapBtns a.on{background:linear-gradient(135deg,var(--accent),var(--accent2));color:#140A05;border-color:transparent}
+.foot{display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap;color:var(--faint);font-size:12px;margin-top:14px}
+.destbar{padding:18px 24px}
+.destrow{display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap;margin-top:6px}
+.destname{font-size:18px;font-weight:700;letter-spacing:-.01em}
+.destsub{font-size:12px;color:var(--faint)}
+.destbtns{display:flex;gap:8px}
+.destform{display:flex;gap:8px;margin-top:12px}
+.destform input{flex:1;min-width:0;background:rgba(255,255,255,.05);border:1px solid var(--line2);border-radius:12px;padding:11px 14px;color:var(--text);font:500 14px Inter,inherit;outline:none;transition:border .15s,box-shadow .15s}
+.destform input:focus{border-color:var(--accent);box-shadow:0 0 0 3px rgba(255,138,92,.2)}
+.btnp.go::before{display:none}
+.dirbar{display:flex;align-items:center;gap:12px;flex-wrap:wrap;margin-top:16px}
+.stampi{font-size:12px;color:var(--faint)}
+.steps{list-style:none;margin:14px 0 0;padding:0;counter-reset:st}
+.steps li{position:relative;display:flex;gap:14px;align-items:flex-start;padding:12px 0 12px 46px;border-top:1px solid var(--line);counter-increment:st}
+.steps li:first-child{border-top:0}
+.steps li::before{content:counter(st);position:absolute;left:0;top:10px;width:30px;height:30px;border-radius:10px;display:grid;place-items:center;font-size:12px;font-weight:700;background:rgba(255,255,255,.05);border:1px solid var(--line2);color:var(--muted)}
+.steps li.arrive::before{content:"";background:linear-gradient(135deg,var(--accent),var(--accent2));border:0}
+.steps .sm{flex:1;font-weight:600;font-size:14px}
+.steps .sd{color:var(--muted);font-size:13px;white-space:nowrap}
+.maphead{display:flex;justify-content:space-between;align-items:center;gap:12px}
+.mapwrap{margin-top:14px;border-radius:18px;overflow:hidden;border:1px solid var(--line2);height:440px;background:#0E1118}
+.mapwrap.big{height:760px}
+.mapwrap iframe{width:100%;height:100%;border:0;display:block}
+.pill{display:inline-block;font-size:10px;font-weight:700;letter-spacing:.06em;text-transform:uppercase;padding:3px 8px;border-radius:999px;margin-right:8px;vertical-align:1px}
+.p-wreck{background:rgba(255,92,108,.18);color:#FF9AA4}
+.p-closed{background:rgba(255,255,255,.08);color:#E6E9EF}
+.p-lane{background:rgba(255,157,110,.16);color:#FFBE9C}
+.p-other{background:rgba(247,207,92,.14);color:#F8DC8A}
+.on12{color:var(--warn);font-size:12px;font-weight:600}
+@media(max-width:640px){
+ .wrap{padding:0 14px 36px}
+ h1{font-size:28px}
+ #main{padding:22px 18px 20px}
+ .panel{padding:18px;border-radius:18px}
+ .cell{padding:10px 2px 13px;border-radius:12px}
+ .names div{font-size:9.5px}
+ .strip{grid-template-columns:repeat(4,minmax(0,1fr))!important;gap:8px}
+ .cell .v{font-size:20px}
+ #routeRows{grid-template-columns:1fr}
+ .mapwrap{height:420px}.mapwrap.big{height:640px}
+ .seg button{padding:7px 10px;font-size:12px}
+}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <div class="top">
+    <div class="brand"><span class="live"><i></i>LIVE</span><span class="eyebrow" id="eyebrow">Derrick's commute</span></div>
+    <div class="seg" role="group" aria-label="Direction">
+      <button id="btnIn" type="button">To Northlake</button>
+      <button id="btnHome" type="button">To Hammond</button>
+    </div>
+  </div>
+
+  <div class="panel destbar">
+    <div class="eyebrow">Going to</div>
+    <div class="destrow">
+      <div><div class="destname" id="destName">Northlake · 23455 Sparrow Rd</div><div class="destsub" id="destSub">Your usual commute</div></div>
+      <div class="destbtns"><button class="btn" id="destChange" type="button">Change</button><button class="btn" id="destReset" type="button" hidden>Back to Northlake</button></div>
+    </div>
+    <form id="destForm" class="destform" hidden>
+      <input id="destInput" type="text" autocomplete="off" placeholder="Address or place, like Ochsner Hammond or 1000 Canal St, New Orleans">
+      <button class="btnp go" type="submit">Go</button>
+    </form>
+    <div class="links" id="destRecent"></div>
+    <div class="err" id="destErr"></div>
+  </div>
+
+  <div class="panel" id="main">
+    <div class="greet" id="greet"></div>
+    <div class="eyebrow" id="dirLabel">Checking...</div>
+    <h1 id="headline">Loading live speeds</h1>
+    <p class="sub" id="subline">Pulling live speeds at each exit and on ramp.</p>
+    <div class="listen">
+      <button class="btnp" id="listenBtn" type="button">Listen (Brooklyn voice)</button>
+      <button class="btn" id="stopBtn" type="button" hidden>Stop</button>
+      <a href="#" id="newSum" class="lnk" hidden>Make a new summary</a>
+    </div>
+    <div class="lnote" id="listenNote"></div>
+    <div class="seg roads" id="roadBtns" role="group" aria-label="Road">
+      <button type="button" data-road="I-12">I-12</button>
+      <button type="button" data-road="US 190">US 190</button>
+      <button type="button" data-road="LA 22">LA 22</button>
+    </div>
+    <div class="strip" id="strip"></div>
+    <div class="names" id="names" hidden></div>
+    <div class="legend" id="legendAlt" hidden>
+      <span><i style="background:#5BE3A0"></i>Normal speed</span>
+      <span><i style="background:#F7CF5C"></i>A bit slow</span>
+      <span><i style="background:#FF9D6E"></i>Heavy</span>
+      <span><i style="background:#FF5C6C"></i>Stop-and-go</span>
+    </div>
+    <div class="legend" id="legend">
+      <span><i style="background:#5BE3A0"></i>50+ mph</span>
+      <span><i style="background:#F7CF5C"></i>35 to 49</span>
+      <span><i style="background:#FF9D6E"></i>25 to 34</span>
+      <span><i style="background:#FF5C6C"></i>Under 25</span>
+      <span><i style="background:#3A3F4B"></i>Closed or no data</span>
+    </div>
+    <div class="stamp" id="spStamp"></div>
+    <div class="err" id="err"></div>
+  </div>
+
+  <div class="panel" id="routePanel">
+    <div class="eyebrow">Best route right now · I-12 vs US 190 vs LA 22</div>
+    <div class="pick" id="routePick">Checking routes...</div>
+    <div class="stamp" id="rtStamp"></div>
+    <div class="rows" id="routeRows"></div>
+    <div class="dirbar"><button class="btn" id="dirBtn" type="button">Turn-by-turn directions</button><span class="stampi" id="dirFor"></span></div>
+    <div id="dirPanel" hidden>
+      <ol class="steps" id="steps"></ol>
+      <div class="links" id="dirLinks"></div>
+    </div>
+  </div>
+
+  <div class="panel" id="incPanel">
+    <div class="eyebrow">Wrecks and closures</div>
+    <div class="stamp" id="incStamp"></div>
+    <div class="rows" id="incRows"><div class="row"><div class="d">Checking...</div></div></div>
+  </div>
+
+  <div class="panel">
+    <div class="maphead">
+      <div class="eyebrow">Live map · Waze (police, wrecks, hazards)</div>
+      <button class="btn" id="mapToggle" type="button">Show map</button>
+    </div>
+    <div id="mapBody" hidden>
+    <div class="links" id="mapBtns">
+      <a href="#" data-z="11" data-lat="30.455" data-lon="-90.255">Whole route</a>
+      <a href="#" data-z="14" data-lat="30.4790" data-lon="-90.4500">Hammond · Exits 38 to 42</a>
+      <a href="#" data-z="14" data-lat="30.4800" data-lon="-90.3400">Robert · Exit 47</a>
+      <a href="#" data-z="14" data-lat="30.4560" data-lon="-90.1850">Goodbee · Exit 57</a>
+      <a href="#" data-z="14" data-lat="30.4400" data-lon="-90.1250">Covington · Exits 59 to 63</a>
+      <a href="#" data-z="14" data-lat="30.4140" data-lon="-90.0600">Mandeville · Exit 65</a>
+      <a href="#" id="mapSize">Bigger map</a>
+    </div>
+    <div class="mapwrap" id="mapWrap">
+      <iframe id="wazeMap" title="Waze live map of I-12 between Hammond and Mandeville" loading="lazy" allowfullscreen
+        data-src="https://embed.waze.com/iframe?zoom=11&lat=30.455&lon=-90.255&ct=livemap"></iframe>
+    </div>
+    <div class="foot"><span>Tap icons on the map for details. Zoom in for more reports.</span>
+      <a class="btn" style="text-decoration:none" href="https://www.waze.com/live-map/directions?latlng=30.455%2C-90.255" target="_blank" rel="noopener">Open in Waze</a></div>
+    </div>
+  </div>
+
+  <div class="panel">
+    <div class="eyebrow" id="rowsTitle">Exits / On Ramps</div>
+    <div class="rows" id="rows"></div>
+    <div class="links" id="links"></div>
+    <div class="foot">
+      <span id="updated">Not updated yet</span>
+      <button class="btn" id="refresh" type="button">Refresh now</button>
+    </div>
+  </div>
+</div>
+
+<script src="config.js"></script>
+<script>
+const CFG = window.TRAFFIC_CONFIG || {};
+const TOMTOM_KEY = CFG.tomtomKey || "";
+const REFRESH_MS = 120000;
+const ALERT_MPH = 25;
+const MIN_CONFIDENCE = 0.7;
+const OFFSET = 0.0004;
+
+const POINTS = [
+  { exit: 38, name: "I-55 interchange",        lat: 30.4793, lon: -90.4706 },
+  { exit: 40, name: "Hammond (US 51)",         lat: 30.4789, lon: -90.4556 },
+  { exit: 42, name: "Airport Rd (LA 3158)",    lat: 30.4788, lon: -90.4250 },
+  { exit: 47, name: "Robert (LA 445)",         lat: 30.4800, lon: -90.3380 },
+  { exit: 57, name: "Goodbee (LA 1077)",       lat: 30.4560, lon: -90.1840 },
+  { exit: 59, name: "Covington (LA 21)",       lat: 30.4480, lon: -90.1500 },
+  { exit: 63, name: "US 190",                  lat: 30.4300, lon: -90.0940 },
+  { exit: 65, name: "Mandeville (LA 59)",      lat: 30.4140, lon: -90.0590 }
+];
+
+
+let dir = new Date().getHours() < 11 ? "in" : "home";
+let lowStreak = {};
+let road = "I-12";
+const altPts = {};
+let timer = null;
+
+const $ = id => document.getElementById(id);
+
+function band(r){
+  if (!r || r.error) return "b-none";
+  if (r.closed) return "b-closed";
+  if (!exitMode()) { const q = ratio(r); return q >= 0.8 ? "b-green" : q >= 0.6 ? "b-yellow" : q >= 0.4 ? "b-orange" : "b-red"; }
+  const s = r.speed;
+  if (s >= 50) return "b-green";
+  if (s >= 35) return "b-yellow";
+  if (s >= 25) return "b-orange";
+  return "b-red";
+}
+
+function orderedPoints(){
+  return dir === "in" ? POINTS.slice() : POINTS.slice().reverse();
+}
+
+function memGet(k){ try { return localStorage.getItem(k); } catch(e){ return null; } }
+function memSet(k,v){ try { localStorage.setItem(k,v); } catch(e){} }
+
+async function fetchPoint(p){
+  if (p.alt) return fetchAt(p.lat, p.lon);
+  const memKey = "i12off:" + dir + ":" + p.name;
+  const base = dir === "in" ? [-OFFSET, OFFSET, -OFFSET*3, OFFSET*3] : [OFFSET, -OFFSET, OFFSET*3, -OFFSET*3];
+  const saved = memGet(memKey);
+  const tries = saved !== null ? [parseFloat(saved)].concat(base.filter(o => o !== parseFloat(saved))) : base;
+  let last = null;
+  for (const off of tries) {
+    const r = await fetchAt(p.lat + off, p.lon);
+    if (r.error) return r;
+    last = r;
+    if (!r.heading || r.heading === dir) { memSet(memKey, String(off)); return r; }
+  }
+  return last;
+}
+
+async function fetchAt(lat, lon){
+  const url = "https://api.tomtom.com/traffic/services/4/flowSegmentData/absolute/10/json?unit=mph&point="
+    + lat.toFixed(5) + "," + lon.toFixed(5) + "&key=" + encodeURIComponent(TOMTOM_KEY);
+  try {
+    const res = await fetch(url, { cache: "no-store" });
+    if (!res.ok) return { error: "HTTP " + res.status };
+    const j = await res.json();
+    const d = j.flowSegmentData;
+    if (!d) return { error: "No data" };
+    const c = (d.coordinates && d.coordinates.coordinate) || [];
+    let heading = null;
+    if (c.length > 1) heading = c[c.length - 1].longitude > c[0].longitude ? "in" : "home";
+    return {
+      speed: Math.round(d.currentSpeed),
+      normal: Math.round(d.freeFlowSpeed),
+      cur: d.currentTravelTime,
+      free: d.freeFlowTravelTime,
+      conf: d.confidence,
+      closed: !!d.roadClosure,
+      frc: d.frc,
+      heading
+    };
+  } catch (e) {
+    return { error: "Blocked or offline" };
+  }
+}
+
+function tag(p){ return p.exit ? "Exit " + p.exit : "Mile " + p.mile; }
+function short(p){ return p.name.replace(/ \(.*\)/, ""); }
+function ratio(r){ return r.normal ? r.speed / r.normal : 1; }
+function isLow(r){ return exitMode() ? r.speed < ALERT_MPH : ratio(r) < 0.4; }
+function isSlow(r){ return exitMode() ? r.speed < 35 : ratio(r) < 0.6; }
+
+function render(results, pts){
+  const n = pts.length;
+  $("strip").style.gridTemplateColumns = "repeat(" + n + ",minmax(0,1fr))";
+  $("names").style.gridTemplateColumns = "repeat(" + n + ",minmax(0,1fr))";
+
+  let worst = -1, worstScore = 999, delay = 0, alert = false, errors = 0, closedAt = null;
+  results.forEach((r, i) => {
+    if (r.error) { errors++; return; }
+    if (r.closed && !closedAt) closedAt = short(pts[i]) + " (" + tag(pts[i]) + ")";
+    if (r.cur && r.free && r.cur > r.free) delay += r.cur - r.free;
+    const score = exitMode() ? r.speed : ratio(r) * 100;
+    if (!r.closed && score < worstScore) { worstScore = score; worst = i; }
+    const key = road + ":" + dir + ":" + destKey() + ":" + pts[i].name;
+    if (!r.closed && isLow(r) && r.conf >= MIN_CONFIDENCE) lowStreak[key] = (lowStreak[key] || 0) + 1;
+    else lowStreak[key] = 0;
+    if (lowStreak[key] >= 2) alert = true;
+  });
+  const mins = Math.round(delay / 60);
+  if (closedAt || mins >= 10) alert = true;
+  const w = worst >= 0 ? results[worst] : null;
+
+  $("strip").innerHTML = "";
+  $("names").innerHTML = "";
+  results.forEach((r, i) => {
+    const cell = document.createElement("div");
+    cell.className = "cell " + band(r) + (i === worst && w && isSlow(w) ? " worst" : "");
+    const v = document.createElement("div"); v.className = "v";
+    v.textContent = r.error ? "--" : r.closed ? "X" : r.speed;
+    const u = document.createElement("div"); u.className = "u";
+    u.textContent = r.error ? "no data" : r.closed ? "closed" : "mph";
+    const lb = document.createElement("div"); lb.className = "lbl";
+    const lbB = document.createElement("b"); lbB.textContent = tag(pts[i]);
+    lb.append(lbB, document.createTextNode(short(pts[i])));
+    cell.append(v, u, lb);
+    $("strip").append(cell);
+    const nm = document.createElement("div");
+    const ex = document.createElement("div"); ex.style.cssText = "font-weight:700;color:#F4F6FA";
+    ex.textContent = tag(pts[i]);
+    nm.append(ex, document.createTextNode(short(pts[i])));
+    $("names").append(nm);
+  });
+
+  const h = new Date().getHours();
+  $("greet").textContent = (h < 12 ? "Mornin', Derrick." : h < 17 ? "Afternoon, Derrick." : "Evenin', Derrick.") + (dir === "in" ? " Here's your drive to " + destName() + "." : " Here's your drive home.");
+  const bound = exitMode() ? (dir === "in" ? "I-12 East" : "I-12 West") : "via " + road;
+  const far = dest ? destName() : "Northlake (Sparrow Rd)";
+  $("dirLabel").textContent = dir === "in" ? "To " + (dest ? destName() : "work") + " · " + bound + ", Railroad Ave (Hammond) to " + far : "Home · " + bound + ", " + far + " to Railroad Ave (Hammond)";
+  $("main").classList.toggle("alert", alert);
+  document.querySelectorAll("#roadBtns button").forEach(b => b.classList.toggle("on", b.dataset.road === road));
+  $("legend").hidden = !exitMode();
+  $("legendAlt").hidden = exitMode();
+  $("roadBtns").hidden = !!dest;
+
+  if (errors === n) {
+    $("headline").textContent = "Can't reach live traffic right now";
+    $("subline").textContent = "Check your connection, or that the API key is active.";
+  } else if (closedAt) {
+    $("headline").textContent = "Closure reported on " + road + " near " + closedAt;
+    $("subline").textContent = mins > 0 ? "About " + mins + " min added on the route." : "Check Waze or 511LA before you go.";
+  } else if (w && isSlow(w)) {
+    $("headline").textContent = road + " slow near " + short(pts[worst]) + " (" + tag(pts[worst]) + "), " + w.speed + " mph" + (mins > 0 ? ", about " + mins + " min added" : "");
+    $("subline").textContent = exitMode()
+      ? (alert ? "Under " + ALERT_MPH + " mph on two checks in a row, or 10+ min of delay." : "Watch this spot. It alerts if it stays under " + ALERT_MPH + " mph.")
+      : "Normally " + w.normal + " mph there." + (alert ? " Stop-and-go on two checks in a row." : "");
+  } else {
+    $("headline").textContent = mins >= 3 ? road + " mostly flowing, about " + mins + " min added" : road + " is flowing, no real delays";
+    $("subline").textContent = w ? "Slowest point: " + short(pts[worst]) + " (" + tag(pts[worst]) + ") at " + w.speed + " mph." : "";
+  }
+
+  $("rowsTitle").textContent = exitMode() ? "Exits / On Ramps" : road + " · along your route";
+  $("rows").innerHTML = "";
+  results.forEach((r, i) => {
+    const row = document.createElement("div"); row.className = "row";
+    const left = document.createElement("div");
+    const nm = document.createElement("div"); nm.className = "n"; nm.textContent = tag(pts[i]) + " · " + pts[i].name;
+    left.append(nm);
+    const flags = [];
+    if (exitMode() && !r.error && r.frc && r.frc !== "FRC0") flags.push("Not on the interstate (" + r.frc + "), point needs adjusting");
+    if (exitMode() && !r.error && r.heading && r.heading !== dir) flags.push("Reading the other direction, point needs adjusting");
+    if (!r.error && r.conf < MIN_CONFIDENCE) flags.push("Low confidence (" + Math.round(r.conf * 100) + "%)");
+    flags.forEach(f => { const s = document.createElement("div"); s.className = "flag"; s.textContent = f; left.append(s); });
+    const right = document.createElement("div"); right.className = "d";
+    right.textContent = r.error ? r.error : r.closed ? "Closed" : r.speed + " mph, normally " + r.normal;
+    row.append(left, right);
+    $("rows").append(row);
+  });
+
+  $("links").innerHTML = "";
+  navLinks().forEach(([t, h]) => {
+    const a = document.createElement("a"); a.href = h; a.target = "_blank"; a.rel = "noopener"; a.textContent = t;
+    $("links").append(a);
+  });
+
+  const now = new Date();
+  $("updated").textContent = "Updated " + now.toLocaleTimeString([], { hour: "numeric", minute: "2-digit" }) + " · refreshes every 2 min while open";
+  $("err").textContent = errors && errors < n ? errors + " spot(s) didn't respond." : "";
+}
+
+const BBOX = "-90.50,30.39,-90.03,30.50";
+const INC_FIELDS = "{incidents{type,geometry{type,coordinates},properties{iconCategory,magnitudeOfDelay,events{description,code},startTime,from,to,length,delay,roadNumbers}}}";
+const CATS = {1:["Wreck","p-wreck",1],8:["Road closed","p-closed",2],7:["Lane closed","p-lane",3],14:["Stalled vehicle","p-lane",4],11:["Flooding","p-other",5],3:["Hazard","p-other",6],2:["Fog","p-other",7],5:["Ice","p-other",7],9:["Road work","p-other",8],6:["Slowdown","p-other",9]};
+const WATCH = ["I-12","I-55","US-190","US-51","LA-59","LA-21","LA-445"];
+
+async function fetchIncidents(){
+  const url = "https://api.tomtom.com/traffic/services/5/incidentDetails?key=" + encodeURIComponent(TOMTOM_KEY)
+    + "&bbox=" + BBOX + "&fields=" + encodeURIComponent(INC_FIELDS) + "&language=en-US&timeValidityFilter=present";
+  try {
+    const res = await fetch(url, { cache: "no-store" });
+    if (!res.ok) return { error: "HTTP " + res.status };
+    const j = await res.json();
+    const list = (j.incidents || []).map(x => {
+      const p = x.properties || {};
+      const roads = p.roadNumbers || [];
+      const cat = CATS[p.iconCategory] || ["Incident","p-other",10];
+      return {
+        label: cat[0], cls: cat[1], rank: cat[2],
+        on12: roads.some(r => r.replace(/[\s-]/g,"").toUpperCase() === "I12"),
+        watched: roads.some(r => { const n = r.replace(/[\s-]/g,"").toUpperCase(); return WATCH.some(w => n === w.replace("-","")); }),
+        roads: roads.join(", "),
+        desc: (p.events && p.events[0] && p.events[0].description) || cat[0],
+        from: p.from || "", to: p.to || "",
+        delay: p.delay ? Math.round(p.delay / 60) : 0,
+        start: p.startTime ? new Date(p.startTime) : null,
+        cat: p.iconCategory
+      };
+    }).filter(i => i.on12 || (i.watched && i.cat !== 6));
+    list.sort((a, b) => (b.on12 - a.on12) || (a.rank - b.rank));
+    return { list: list.slice(0, 10) };
+  } catch (e) {
+    return { error: "Blocked or offline" };
+  }
+}
+
+function renderIncidents(inc){
+  const box = $("incRows");
+  box.innerHTML = "";
+  const add = (left, right) => {
+    const row = document.createElement("div"); row.className = "row";
+    row.append(left); if (right) row.append(right); box.append(row);
+  };
+  if (inc.error) {
+    const d = document.createElement("div"); d.className = "d"; d.textContent = "Couldn't load incidents (" + inc.error + ").";
+    add(d); return;
+  }
+  if (!inc.list.length) {
+    const d = document.createElement("div"); d.className = "d"; d.textContent = "No wrecks, closures or stalled vehicles reported on I-12 or nearby roads.";
+    add(d); return;
+  }
+  inc.list.forEach(i => {
+    const left = document.createElement("div");
+    const t = document.createElement("div"); t.className = "n";
+    const pill = document.createElement("span"); pill.className = "pill " + i.cls; pill.textContent = i.label;
+    t.append(pill, document.createTextNode(i.desc));
+    left.append(t);
+    const where = document.createElement("div"); where.className = i.on12 ? "on12" : "d"; where.style.textAlign = "left";
+    where.textContent = [i.roads, i.from && i.to ? i.from + " to " + i.to : (i.from || i.to)].filter(Boolean).join(" · ");
+    left.append(where);
+    const right = document.createElement("div"); right.className = "d";
+    const bits = [];
+    if (i.delay) bits.push("+" + i.delay + " min");
+    if (i.start) bits.push("since " + i.start.toLocaleTimeString([], { hour: "numeric", minute: "2-digit" }));
+    right.textContent = bits.join(" · ");
+    add(left, right);
+  });
+}
+
+function applyIncidentAlert(inc){
+  if (inc.error || !inc.list) return;
+  const big = inc.list.find(i => i.on12 && (i.cat === 1 || i.cat === 8));
+  if (!big) return;
+  if (road !== "I-12") {
+    $("subline").textContent = "Heads up: " + big.label.toLowerCase() + " on I-12" + (big.from ? " near " + big.from : "") + ". " + $("subline").textContent;
+    return;
+  }
+  $("main").classList.add("alert");
+  const where = big.from ? " near " + big.from : "";
+  const note = big.label + " on I-12" + where + (big.delay ? ", about " + big.delay + " min delay" : "");
+  if (/flowing/.test($("headline").textContent)) {
+    $("headline").textContent = note;
+    $("subline").textContent = "Check the Waze map below for the exact spot.";
+  } else {
+    $("subline").textContent = note + ". " + $("subline").textContent;
+  }
+}
+
+const HOME_ADDR = "105 NW Railroad Ave, Hammond, LA 70401";
+let dest = null;
+function exitMode(){ return !dest && road === "I-12"; }
+function destKey(){ return dest ? dest.lat.toFixed(4) + "," + dest.lon.toFixed(4) : "work"; }
+function destName(){ return dest ? dest.label : "Northlake"; }
+async function getTarget(){ return dest ? { lat: dest.lat, lon: dest.lon } : getWork(); }
+function navLinks(){
+  const home = "105 NW Railroad Ave, Hammond, LA 70401";
+  const far = dest ? dest.addr : "23455 Sparrow Rd, Mandeville, LA 70448";
+  const from = dir === "in" ? home : far, to = dir === "in" ? far : home;
+  return [
+    ["Google Maps", "https://www.google.com/maps/dir/?api=1&destination=" + encodeURIComponent(to) + "&travelmode=driving&dir_action=navigate"],
+    ["Waze", "https://waze.com/ul?q=" + encodeURIComponent(to) + "&navigate=yes"],
+    ["511LA", "https://www.511la.org/"]
+  ];
+}
+function recents(){ try { return JSON.parse(memGet("i12recent") || "[]"); } catch(e){ return []; } }
+function saveRecent(d){ const list = recents().filter(x => x.addr !== d.addr); list.unshift(d); memSet("i12recent", JSON.stringify(list.slice(0, 5))); }
+function renderDest(){
+  $("destName").textContent = dest ? dest.label : "Northlake · 23455 Sparrow Rd";
+  $("destSub").textContent = dest ? dest.addr : "Your usual commute";
+  $("destReset").hidden = !dest;
+  const box = $("destRecent"); box.innerHTML = "";
+  recents().forEach(d => {
+    const a = document.createElement("a"); a.href = "#"; a.textContent = d.label;
+    if (dest && d.addr === dest.addr) a.className = "on";
+    a.onclick = e => { e.preventDefault(); setDest(d); };
+    box.append(a);
+  });
+}
+function setDest(d){
+  dest = d; road = d ? "" : "I-12"; dir = "in";
+  if (d) saveRecent(d);
+  $("destForm").hidden = true;
+  renderDest(); load();
+}
+async function findPlace(q){
+  const url = "https://api.tomtom.com/search/2/search/" + encodeURIComponent(q) + ".json?countrySet=US&lat=30.50&lon=-90.46&limit=1&key=" + encodeURIComponent(TOMTOM_KEY);
+  const res = await fetch(url);
+  if (!res.ok) throw new Error("HTTP " + res.status);
+  const j = await res.json();
+  const r = j.results && j.results[0];
+  if (!r) return null;
+  const ad = r.address || {};
+  const label = (r.poi && r.poi.name) || ([ad.streetNumber, ad.streetName].filter(Boolean).join(" ") || ad.freeformAddress || q);
+  return { label, addr: ad.freeformAddress || q, lat: r.position.lat, lon: r.position.lon };
+}
+let homePos = null;
+const WORK_ADDR = "23455 Sparrow Rd, Mandeville, LA 70448";
+const SAVE_MIN = 5;
+let workPos = null;
+let routeCache = {};
+let loadCount = 0;
+const routeTime = {};
+function clock(t){ return new Date(t).toLocaleTimeString([], { hour: "numeric", minute: "2-digit", second: "2-digit" }); }
+
+async function geocode(addr, memKey){
+  const saved = memGet(memKey);
+  if (saved) { try { return JSON.parse(saved); } catch(e){} }
+  const url = "https://api.tomtom.com/search/2/geocode/" + encodeURIComponent(addr) + ".json?countrySet=US&limit=1&key=" + encodeURIComponent(TOMTOM_KEY);
+  const res = await fetch(url);
+  const j = await res.json();
+  const pos = j.results && j.results[0] && j.results[0].position;
+  if (!pos) throw new Error("address not found");
+  const out = { lat: pos.lat, lon: pos.lon };
+  memSet(memKey, JSON.stringify(out));
+  return out;
+}
+async function getWork(){ if (!workPos) workPos = await geocode(WORK_ADDR, "i12work"); return workPos; }
+async function getHome(){ if (!homePos) homePos = await geocode(HOME_ADDR, "i12home_railroad"); return homePos; }
+
+function flatPoints(route){
+  const out = [];
+  (route.legs || []).forEach(l => (l.points || []).forEach(p => out.push(p)));
+  return out;
+}
+
+function samplePoints(line, count){
+  if (line.length < 2) return [];
+  const cum = [0];
+  for (let i = 1; i < line.length; i++) {
+    const a = line[i-1], b = line[i];
+    const dx = (b.longitude - a.longitude) * Math.cos(a.latitude * Math.PI / 180) * 69.17;
+    const dy = (b.latitude - a.latitude) * 69.17;
+    cum.push(cum[i-1] + Math.sqrt(dx*dx + dy*dy));
+  }
+  const total = cum[cum.length - 1];
+  const out = [];
+  for (let k = 0; k < count; k++) {
+    const target = total * (0.08 + 0.84 * k / (count - 1));
+    let i = cum.findIndex(c => c >= target);
+    if (i < 0) i = cum.length - 1;
+    out.push({ lat: line[i].latitude, lon: line[i].longitude, mile: Math.round(cum[i]) });
+  }
+  return out;
+}
+
+async function placeName(lat, lon){
+  const k = "i12x:" + lat.toFixed(4) + "," + lon.toFixed(4);
+  const saved = memGet(k);
+  if (saved) return saved;
+  const ll = lat.toFixed(5) + "," + lon.toFixed(5);
+  let cross = "", town = "", street = "";
+  try {
+    const res = await fetch("https://api.tomtom.com/search/2/reverseGeocode/crossStreet/" + ll + ".json?limit=1&key=" + encodeURIComponent(TOMTOM_KEY));
+    const j = await res.json();
+    const a = (j.addresses && j.addresses[0] && j.addresses[0].address) || {};
+    cross = a.streetName || ""; town = a.municipalitySubdivision || a.municipality || "";
+  } catch (e) {}
+  if (!cross) {
+    try {
+      const res = await fetch("https://api.tomtom.com/search/2/reverseGeocode/" + ll + ".json?key=" + encodeURIComponent(TOMTOM_KEY));
+      const j = await res.json();
+      const a = (j.addresses && j.addresses[0] && j.addresses[0].address) || {};
+      street = (a.routeNumbers && a.routeNumbers[0]) || a.streetName || "";
+      town = town || a.municipalitySubdivision || a.municipality || "";
+    } catch (e) {}
+  }
+  const main = cross || street || "Along route";
+  const name = town ? main + " (" + town + ")" : main;
+  if (main !== "Along route") memSet(k, name);
+  return name;
+}
+
+async function getAltPoints(name, routes){
+  const ck = name + ":" + dir + ":" + destKey();
+  if (altPts[ck]) return altPts[ck];
+  const r = routes && routes[name];
+  if (!r || !r.line || r.line.length < 2) return null;
+  const pts = samplePoints(r.line, 8);
+  const names = await Promise.all(pts.map(p => placeName(p.lat, p.lon)));
+  pts.forEach((p, i) => { p.name = names[i]; p.alt = true; });
+  altPts[ck] = pts;
+  return pts;
+}
+
+function classify(route){
+  const ins = (route.guidance && route.guidance.instructions) || [];
+  const roads = new Set();
+  ins.forEach(i => (i.roadNumbers || []).forEach(r => roads.add(r.replace(/[\s-]/g,"").toUpperCase())));
+  if (roads.has("I12")) return "I-12";
+  if (roads.has("LA22")) return "LA 22";
+  if (roads.has("US190")) return "US 190";
+  if (!dest) return null;
+  const count = {};
+  ins.forEach(i => (i.roadNumbers || []).forEach(r => { count[r] = (count[r] || 0) + 1; }));
+  const top = Object.keys(count).sort((x, y) => count[y] - count[x])[0];
+  return top ? top.replace(/^(I|US|LA)-(\d)/, (m, a, b) => a === "I" ? "I-" + b : a + " " + b) : "Local roads";
+}
+
+async function routeCall(a, b, extra){
+  const url = "https://api.tomtom.com/routing/1/calculateRoute/" + a.lat + "," + a.lon + ":" + b.lat + "," + b.lon
+    + "/json?traffic=true&travelMode=car&routeType=fastest&departAt=now&instructionsType=text&language=en-US" + extra
+    + "&key=" + encodeURIComponent(TOMTOM_KEY);
+  const res = await fetch(url, { cache: "no-store" });
+  if (!res.ok) throw new Error("HTTP " + res.status);
+  const j = await res.json();
+  return j.routes || [];
+}
+
+async function fetchRoutes(){
+  const [work, home] = await Promise.all([getTarget(), getHome()]);
+  const a = dir === "in" ? home : work;
+  const b = dir === "in" ? work : home;
+  const [main, back] = await Promise.all([
+    routeCall(a, b, "&maxAlternatives=1"),
+    routeCall(a, b, "&maxAlternatives=2&avoid=motorways")
+  ]);
+  const best = {};
+  main.concat(back).forEach(r => {
+    const name = classify(r);
+    if (!name) return;
+    const sm = r.summary;
+    const mins = Math.round(sm.travelTimeInSeconds / 60);
+    if (!best[name] || mins < best[name].mins) {
+      best[name] = { name, mins, delay: Math.round((sm.trafficDelayInSeconds || 0) / 60), miles: Math.round(sm.lengthInMeters / 160.934) / 10, line: flatPoints(r), steps: ((r.guidance && r.guidance.instructions) || []).map(x => ({ msg: x.message || "", off: x.routeOffsetInMeters || 0, type: x.instructionType || "", man: x.maneuver || "" })) };
+    }
+  });
+  return best;
+}
+
+function renderRoutes(best){
+  const rows = $("routeRows"); rows.innerHTML = "";
+  const pick = $("routePick");
+  if (!best || best.error) { pick.textContent = "Couldn't check routes right now."; pick.className = "pick"; return null; }
+  const order = dest ? Object.keys(best).sort((x, y) => best[x].mins - best[y].mins).slice(0, 3) : ["I-12", "US 190", "LA 22"];
+  const found = order.filter(n => best[n]);
+  if (!found.length) { pick.textContent = "Couldn't check routes right now."; pick.className = "pick"; return null; }
+  const fastest = found.reduce((x, y) => best[y].mins < best[x].mins ? y : x);
+  const i12 = best["I-12"];
+  let advice = null;
+  if (i12 && fastest !== "I-12" && i12.mins - best[fastest].mins >= SAVE_MIN) {
+    advice = "Take " + fastest + " today, about " + (i12.mins - best[fastest].mins) + " min faster than I-12.";
+    pick.textContent = advice; pick.className = "pick alt";
+  } else if (i12) {
+    pick.textContent = "Stick with I-12, " + i12.mins + " min.";
+    pick.className = "pick";
+  } else {
+    pick.textContent = fastest + " is fastest right now, " + best[fastest].mins + " min.";
+    pick.className = "pick";
+  }
+  order.forEach(n => {
+    const row = document.createElement("div"); row.className = "row rt" + (n === fastest ? " rt-best" : "") + (n === road ? " rt-on" : "");
+    row.title = "See live speeds on " + n;
+    row.onclick = () => { road = n; load(); };
+    const left = document.createElement("div");
+    const nm = document.createElement("div"); nm.className = "n"; nm.textContent = n;
+    const hint = document.createElement("div"); hint.className = "d"; hint.style.textAlign = "left"; hint.style.fontSize = "12px";
+    hint.textContent = n === road ? "Showing speeds above" : "Tap to see speeds";
+    left.append(nm, hint);
+    const right = document.createElement("div"); right.className = "d";
+    if (best[n]) {
+      const r = best[n];
+      right.textContent = r.mins + " min · " + r.miles + " mi" + (r.delay ? " · +" + r.delay + " min traffic" : " · no traffic delay");
+    } else {
+      right.textContent = "Not checked this time";
+    }
+    row.append(left, right); rows.append(row);
+  });
+  lastBest = best;
+  renderSteps();
+  return advice;
+}
+
+let lastBest = null;
+function fmtDist(m){ const mi = m / 1609.34; return mi < 0.2 ? Math.round(m * 3.28084 / 50) * 50 + " ft" : (mi < 10 ? mi.toFixed(1) : Math.round(mi)) + " mi"; }
+function renderSteps(){
+  const best = lastBest;
+  if (!best || best.error) { $("dirFor").textContent = ""; return; }
+  const keys = Object.keys(best);
+  if (!keys.length) return;
+  const name = best[road] ? road : keys.reduce((x, y) => best[y].mins < best[x].mins ? y : x);
+  const r = best[name];
+  $("dirFor").textContent = "For " + name + " · " + r.mins + " min · " + r.miles + " mi";
+  const ol = $("steps"); ol.innerHTML = "";
+  const st = (r.steps || []).filter(x => x.msg);
+  if (!st.length) { const li = document.createElement("li"); li.textContent = "Directions aren't available for this route right now."; ol.append(li); }
+  st.forEach((x, i) => {
+    const li = document.createElement("li");
+    if (i === st.length - 1) li.className = "arrive";
+    const m = document.createElement("div"); m.className = "sm"; m.textContent = x.msg;
+    const d = document.createElement("div"); d.className = "sd";
+    const next = st[i + 1];
+    d.textContent = next ? fmtDist(next.off - x.off) : "";
+    li.append(m, d); ol.append(li);
+  });
+  const dl = $("dirLinks"); dl.innerHTML = "";
+  navLinks().slice(0, 2).forEach(([t, h]) => { const a = document.createElement("a"); a.href = h; a.target = "_blank"; a.rel = "noopener"; a.textContent = "Start in " + t; dl.append(a); });
+}
+
+const ELEVEN_KEY = CFG.elevenLabsKey || "";
+const VOICE_ID = "zWoalRDt5TZrmW4ROIA7"; /* Brooklyn, female */
+const VOICE_MODEL = "eleven_flash_v2_5";
+const CACHE_MIN = 30;
+let lastInc = null;
+let memSummary = null;
+let player = null;
+
+function idb(){
+  return new Promise((ok, bad) => {
+    try {
+      const r = indexedDB.open("i12commute", 1);
+      r.onupgradeneeded = () => r.result.createObjectStore("audio");
+      r.onsuccess = () => ok(r.result);
+      r.onerror = () => bad(r.error);
+    } catch (e) { bad(e); }
+  });
+}
+async function idbGet(k){
+  try { const db = await idb(); return await new Promise(ok => { const q = db.transaction("audio").objectStore("audio").get(k); q.onsuccess = () => ok(q.result || null); q.onerror = () => ok(null); }); }
+  catch (e) { return null; }
+}
+async function idbSet(k, v){
+  try { const db = await idb(); db.transaction("audio", "readwrite").objectStore("audio").put(v, k); } catch (e) {}
+}
+
+function speakable(t){
+  return t.replace(/I-12/g, "I twelve").replace(/I-55/g, "I fifty five")
+    .replace(/US 190/g, "U.S. one ninety").replace(/US 51/g, "U.S. fifty one")
+    .replace(/LA 22/g, "Louisiana twenty two").replace(/LA (\d+)/g, "Louisiana $1")
+    .replace(/(\d+) mph/g, "$1 miles an hour").replace(/(\d+) min\b/g, "$1 minutes")
+    .replace(/\s+/g, " ").trim();
+}
+
+function buildSummary(){
+  const parts = [];
+  parts.push($("greet").textContent);
+  parts.push($("headline").textContent + ".");
+  const pick = $("routePick").textContent;
+  if (pick && !/Checking|Couldn't/.test(pick)) parts.push(pick);
+  if (lastInc && lastInc.list) {
+    const on12 = lastInc.list.filter(i => i.on12 && i.cat !== 6);
+    if (on12.length && $("headline").textContent.indexOf(on12[0].label) === 0) {
+      if (on12.length > 1) parts.push("And " + (on12.length - 1) + " more report" + (on12.length > 2 ? "s" : "") + " on I-12.");
+    } else if (on12.length) {
+      const i = on12[0];
+      parts.push(i.label + " reported on I-12" + (i.from ? " near " + i.from : "") + (i.delay ? ", adding about " + i.delay + " min" : "") + ".");
+      if (on12.length > 1) parts.push("And " + (on12.length - 1) + " more report" + (on12.length > 2 ? "s" : "") + " on I-12.");
+    } else {
+      parts.push("No wrecks or closures reported on I-12.");
+    }
+  }
+  parts.push("Check the Waze map for police reports. Drive safe.");
+  return speakable(parts.join(" "));
+}
+
+function stamp(t){ return new Date(t).toLocaleTimeString([], { hour: "numeric", minute: "2-digit" }); }
+
+function playBlob(blob){
+  if (player) { player.pause(); }
+  player = new Audio(URL.createObjectURL(blob));
+  $("stopBtn").hidden = false;
+  player.onended = () => { $("stopBtn").hidden = true; };
+  player.play().catch(() => { $("stopBtn").hidden = true; });
+}
+
+function speakFree(text){
+  if (!("speechSynthesis" in window)) return false;
+  speechSynthesis.cancel();
+  const u = new SpeechSynthesisUtterance(text);
+  u.rate = 1.05;
+  const prefer = ["Ava", "Samantha", "Allison", "Zoe", "Nicky", "Microsoft Jenny", "Microsoft Aria", "Google US English"];
+  const vs = speechSynthesis.getVoices().filter(v => /^en(-|_)US/i.test(v.lang));
+  const pick = prefer.map(n => vs.find(v => v.name.indexOf(n) === 0)).find(Boolean);
+  if (pick) u.voice = pick;
+  u.onend = () => { $("stopBtn").hidden = true; };
+  $("stopBtn").hidden = false;
+  speechSynthesis.speak(u);
+  return true;
+}
+
+async function listen(forceNew){
+  const btn = $("listenBtn");
+  const now = Date.now();
+  let cached = memSummary || await idbGet("summary");
+  const fresh = cached && cached.dir === dir && (now - cached.time) < CACHE_MIN * 60000;
+  if (fresh && !forceNew) {
+    playBlob(cached.blob);
+    const left = Math.max(1, Math.round((cached.time + CACHE_MIN * 60000 - now) / 60000));
+    $("listenNote").textContent = "Replaying the summary from " + stamp(cached.time) + " (no credits used). A new one is available in " + left + " min.";
+    $("newSum").hidden = false;
+    return;
+  }
+  const text = buildSummary();
+  if (!ELEVEN_KEY || ELEVEN_KEY.indexOf("PASTE_") === 0) {
+    speakFree(text);
+    $("listenNote").textContent = "Using your device's built-in voice. Add an ElevenLabs key to hear Brooklyn.";
+    return;
+  }
+  btn.disabled = true; btn.textContent = "Making summary...";
+  try {
+    const res = await fetch("https://api.elevenlabs.io/v1/text-to-speech/" + VOICE_ID + "?output_format=mp3_44100_64", {
+      method: "POST",
+      headers: { "xi-api-key": ELEVEN_KEY, "Content-Type": "application/json", "Accept": "audio/mpeg" },
+      body: JSON.stringify({ text, model_id: VOICE_MODEL })
+    });
+    if (!res.ok) throw new Error("HTTP " + res.status);
+    const blob = await res.blob();
+    memSummary = { blob, text, time: now, dir };
+    idbSet("summary", memSummary);
+    playBlob(blob);
+    $("listenNote").textContent = "New summary made at " + stamp(now) + ". Pressing Listen again before " + stamp(now + CACHE_MIN * 60000) + " replays it for free.";
+    $("newSum").hidden = false;
+  } catch (e) {
+    speakFree(text);
+    $("listenNote").textContent = "Brooklyn voice unavailable (" + e.message + "), so your device's voice read it instead.";
+  } finally {
+    btn.disabled = false; btn.textContent = "Listen (Brooklyn voice)";
+  }
+}
+
+$("listenBtn").onclick = () => listen(false);
+$("newSum").onclick = e => { e.preventDefault(); listen(true); };
+$("stopBtn").onclick = () => { if (player) player.pause(); if ("speechSynthesis" in window) speechSynthesis.cancel(); $("stopBtn").hidden = true; };
+
+async function load(){
+  if (!TOMTOM_KEY) {
+    $("headline").textContent = "Add your TomTom key";
+    $("subline").textContent = "Copy config.example.js to config.js and put your key in it.";
+    return;
+  }
+  $("btnIn").classList.toggle("on", dir === "in");
+  $("btnHome").classList.toggle("on", dir === "home");
+  $("eyebrow").textContent = "Derrick's commute";
+  const rkey = dir + ":" + destKey();
+  $("btnIn").textContent = "To " + destName();
+  const needRoutes = !routeCache[rkey] || loadCount % 3 === 0;
+  loadCount++;
+  const routesP = needRoutes ? fetchRoutes().catch(e => ({ error: String(e) })) : Promise.resolve(routeCache[rkey]);
+  let pts = orderedPoints();
+  let routes;
+  if (!exitMode()) {
+    $("headline").textContent = "Loading " + (dest ? "your route to " + destName() : road + " speeds");
+    routes = await routesP;
+    if (routes && !routes.error) routeCache[rkey] = routes;
+    const rs = routes && !routes.error ? routes : routeCache[rkey];
+    if (dest && rs && !rs[road]) { const ks = Object.keys(rs); if (ks.length) road = ks.reduce((x, y) => rs[y].mins < rs[x].mins ? y : x); }
+    const ap = await getAltPoints(road, routes && !routes.error ? routes : routeCache[rkey]);
+    if (ap) pts = ap;
+    else if (!dest) { $("err").textContent = "Couldn't map a " + road + " route right now, showing I-12."; road = "I-12"; }
+    else { $("err").textContent = "Couldn't map a route to " + destName() + " right now."; }
+  }
+  const [results, inc, r2] = await Promise.all([Promise.all(pts.map(fetchPoint)), fetchIncidents(), routes ? Promise.resolve(routes) : routesP]);
+  routes = r2;
+  if (routes && !routes.error) { if (needRoutes || !routeTime[rkey]) routeTime[rkey] = Date.now(); routeCache[rkey] = routes; }
+  const t = Date.now();
+  render(results, pts);
+  $("spStamp").textContent = "Speeds updated " + clock(t) + " · next update " + clock(t + REFRESH_MS).replace(/:\d\d (?=[AP]M)/, " ");
+  $("incStamp").textContent = inc && !inc.error ? "Reports checked " + clock(t) : "Reports not updated";
+  $("rtStamp").textContent = routeTime[rkey] ? "Route times checked " + clock(routeTime[rkey]) + " · rechecked about every 6 min" : "";
+  renderIncidents(inc);
+  lastInc = inc;
+  applyIncidentAlert(inc);
+  const advice = renderRoutes(routes);
+  if (advice) $("subline").textContent = advice + " " + $("subline").textContent;
+}
+
+function schedule(){
+  clearInterval(timer);
+  timer = setInterval(() => { if (!document.hidden) load(); }, REFRESH_MS);
+}
+
+$("dirBtn").onclick = () => { const p = $("dirPanel"); p.hidden = !p.hidden; $("dirBtn").textContent = p.hidden ? "Turn-by-turn directions" : "Hide directions"; if (!p.hidden) renderSteps(); };
+$("destChange").onclick = () => { const f = $("destForm"); f.hidden = !f.hidden; if (!f.hidden) $("destInput").focus(); };
+$("destReset").onclick = () => setDest(null);
+$("destForm").onsubmit = async e => {
+  e.preventDefault();
+  const q = $("destInput").value.trim();
+  $("destErr").textContent = "";
+  if (!q) { $("destErr").textContent = "Enter an address or place first."; return; }
+  try {
+    const d = await findPlace(q);
+    if (!d) { $("destErr").textContent = "Couldn't find that. Try adding the city."; return; }
+    $("destInput").value = "";
+    setDest(d);
+  } catch (err) { $("destErr").textContent = "Couldn't look that up right now."; }
+};
+$("destInput").oninput = () => { $("destErr").textContent = ""; };
+renderDest();
+document.querySelectorAll("#roadBtns button").forEach(b => { b.onclick = () => { road = b.dataset.road; load(); }; });
+$("btnIn").onclick = () => { dir = "in"; load(); };
+$("btnHome").onclick = () => { dir = "home"; load(); };
+$("refresh").onclick = load;
+document.querySelectorAll("#mapBtns a[data-z]").forEach(a => {
+  a.onclick = e => {
+    e.preventDefault();
+    document.querySelectorAll("#mapBtns a[data-z]").forEach(b => b.classList.remove("on"));
+    a.classList.add("on");
+    $("wazeMap").src = "https://embed.waze.com/iframe?zoom=" + a.dataset.z + "&lat=" + a.dataset.lat + "&lon=" + a.dataset.lon + "&ct=livemap";
+  };
+});
+document.querySelector('#mapBtns a[data-z="11"]').classList.add("on");
+$("mapToggle").onclick = () => {
+  const body = $("mapBody");
+  const open = body.hidden;
+  body.hidden = !open;
+  $("mapToggle").textContent = open ? "Hide map" : "Show map";
+  const f = $("wazeMap");
+  if (open && !f.getAttribute("src")) f.src = f.dataset.src;
+};
+$("mapSize").onclick = e => {
+  e.preventDefault();
+  const big = $("mapWrap").classList.toggle("big");
+  $("mapSize").textContent = big ? "Smaller map" : "Bigger map";
+};
+document.addEventListener("visibilitychange", () => { if (!document.hidden) load(); });
+
+load();
+schedule();
+</script>
+</body>
+</html>
