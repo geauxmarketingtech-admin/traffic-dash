@@ -238,7 +238,8 @@ h1{font-size:38px;font-weight:800;letter-spacing:-.03em;line-height:1.1;margin:1
     <h1 id="headline">Loading live speeds</h1>
     <p class="sub" id="subline">Pulling live speeds at each exit and on ramp.</p>
     <div class="listen">
-      <button class="btnp" id="listenBtn" type="button">Listen (Brooklyn voice)</button>
+      <button class="btnp" id="listenBtn" type="button">Brooklyn voice</button>
+      <button class="btn" id="deviceBtn" type="button">&#9654; Default voice</button>
       <button class="btn" id="stopBtn" type="button" hidden>Stop</button>
       <a href="#" id="newSum" class="lnk" hidden>Make a new summary</a>
     </div>
@@ -1157,7 +1158,7 @@ function speakFree(text){
   $("stopBtn").hidden = false;
   speechSynthesis.speak(u);
   if (IOS) $("listenNote").textContent = "Playing in your iPhone's voice. No sound? Flip off Silent mode (the switch on the side) and turn the volume up.";
-  setTimeout(() => { try { if (!speechSynthesis.speaking && !speechSynthesis.pending) { $("stopBtn").hidden = true; $("listenNote").textContent = "Your device didn't play the voice. Turn off Silent mode, raise the volume, and tap Listen again."; } } catch (e) {} }, 2000);
+  setTimeout(() => { try { if (!speechSynthesis.speaking && !speechSynthesis.pending) { $("stopBtn").hidden = true; $("listenNote").textContent = "Your device didn't play the voice. Turn off Silent mode, raise the volume, and tap Default voice again."; } } catch (e) {} }, 2000);
   return true;
 }
 
@@ -1210,17 +1211,18 @@ async function listen(forceNew){
     memSummary = { blob, text, time: now, dir };
     idbSet("summary", memSummary);
     playBlob(blob);
-    $("listenNote").textContent = "New summary made at " + stamp(now) + ". Pressing Listen again before " + stamp(now + CACHE_MIN * 60000) + " replays it for free.";
+    $("listenNote").textContent = "New summary made at " + stamp(now) + ". Tapping Brooklyn voice again before " + stamp(now + CACHE_MIN * 60000) + " replays it for free.";
     $("newSum").hidden = false;
   } catch (e) {
     speakFree(text);
     $("listenNote").textContent = "Brooklyn voice unavailable (" + e.message + "), so your device's voice read it instead.";
   } finally {
-    btn.disabled = false; btn.textContent = "Listen (Brooklyn voice)";
+    btn.disabled = false; btn.textContent = "Brooklyn voice";
   }
 }
 
 $("listenBtn").onclick = () => listen(false);
+$("deviceBtn").onclick = () => { unlockAudio(); if (player) try { player.pause(); } catch (e) {} $("listenNote").textContent = ""; if (!speakFree(buildSummary())) $("listenNote").textContent = "This device has no built-in voice."; };
 $("newSum").onclick = e => { e.preventDefault(); listen(true); };
 $("stopBtn").onclick = () => { if (player) player.pause(); if ("speechSynthesis" in window) speechSynthesis.cancel(); $("stopBtn").hidden = true; };
 
