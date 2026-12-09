@@ -76,6 +76,13 @@ h1{font-size:38px;font-weight:800;letter-spacing:-.03em;line-height:1.1;margin:1
 .gasd{font-size:12px;color:var(--muted)}
 .gasa{display:flex;gap:6px;flex-wrap:wrap;justify-content:flex-end}
 .gasa a{font-size:12px;font-weight:600;padding:5px 10px;border:1px solid var(--line2);border-radius:999px;color:var(--text);text-decoration:none;white-space:nowrap}
+.leaveby{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;margin-top:12px}
+.leaveby:empty{display:none}
+.lb{border:1px solid var(--line);border-radius:14px;padding:10px;background:rgba(255,255,255,.03);text-align:center}
+.lb .a{font-size:11px;color:var(--muted);text-transform:uppercase;letter-spacing:.06em}
+.lb .l{font-size:20px;font-weight:800;letter-spacing:-.02em;margin-top:2px}
+.lb .m{font-size:11px;color:var(--faint);margin-top:2px}
+.lb.late .l{color:var(--faint);font-size:15px}
 .eta{font-size:15px;font-weight:600;color:var(--text);margin-top:6px}
 .eta:empty{display:none}
 .stamp{font-size:12px;color:var(--faint);margin-top:10px}
@@ -100,6 +107,9 @@ h1{font-size:38px;font-weight:800;letter-spacing:-.03em;line-height:1.1;margin:1
 .links{display:flex;gap:8px;flex-wrap:wrap;margin-top:14px}
 .links a{font-size:12px;font-weight:600;padding:6px 12px;border:1px solid var(--line2);border-radius:999px;color:var(--text);text-decoration:none;background:rgba(255,255,255,.03);transition:background .15s}
 .links a:hover{background:rgba(255,255,255,.09)}
+#destRecent a{-webkit-touch-callout:none;-webkit-user-select:none;user-select:none;touch-action:manipulation}
+#destRecent a.rm{background:rgba(255,92,108,.18);border-color:rgba(255,92,108,.6);color:#FF9AA4}
+.rmhint{flex-basis:100%;font-size:11px;color:var(--faint);margin-top:2px}
 #destRecent a.on,#mapBtns a.on{background:linear-gradient(135deg,var(--accent),var(--accent2));color:#140A05;border-color:transparent}
 .foot{display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap;color:var(--faint);font-size:12px;margin-top:14px}
 .destbar{padding:18px 24px}
@@ -226,6 +236,7 @@ h1{font-size:38px;font-weight:800;letter-spacing:-.03em;line-height:1.1;margin:1
     <div class="eyebrow">Best route right now · I-12 vs US 190 vs LA 22</div>
     <div class="pick" id="routePick">Checking routes...</div>
     <div class="eta" id="eta"></div>
+    <div class="leaveby" id="leaveBy"></div>
     <div class="stamp" id="rtStamp"></div>
     <div class="rows" id="routeRows"></div>
     <div class="dirbar"><button class="btn" id="dirBtn" type="button">Turn-by-turn directions</button><span class="stampi" id="dirFor"></span></div>
@@ -597,9 +608,27 @@ function renderDest(){
   recents().forEach(d => {
     const a = document.createElement("a"); a.href = "#"; a.textContent = d.label;
     if (dest && d.addr === dest.addr) a.className = "on";
-    a.onclick = e => { e.preventDefault(); setDest(d); };
+    let timer = null, held = false, armed = false, revert = null;
+    const disarm = () => { armed = false; a.classList.remove("rm"); a.textContent = d.label; clearTimeout(revert); };
+    const start = () => { held = false; clearTimeout(timer); timer = setTimeout(() => { held = true; armed = true; a.classList.add("rm"); a.textContent = "Remove " + d.label + "?"; try { navigator.vibrate && navigator.vibrate(15); } catch (e) {} clearTimeout(revert); revert = setTimeout(disarm, 4000); }, 550); };
+    const cancel = () => clearTimeout(timer);
+    a.addEventListener("pointerdown", start);
+    ["pointerup", "pointerleave", "pointercancel"].forEach(ev => a.addEventListener(ev, cancel));
+    a.addEventListener("contextmenu", e => e.preventDefault());
+    a.onclick = e => {
+      e.preventDefault();
+      if (held) { held = false; return; }
+      if (armed) { removeRecent(d); return; }
+      setDest(d);
+    };
     box.append(a);
   });
+  if (recents().length) { const h = document.createElement("span"); h.className = "rmhint"; h.textContent = "Press and hold a place to remove it"; box.append(h); }
+}
+function removeRecent(d){
+  memSet("i12recent", JSON.stringify(recents().filter(x => x.addr !== d.addr)));
+  if (dest && dest.addr === d.addr) { setDest(null); return; }
+  renderDest();
 }
 function setDest(d){
   dest = d; road = d ? "" : "I-12"; dir = "in";
@@ -839,6 +868,7 @@ function renderRoutes(best){
   renderSteps();
   renderEta();
   updateWeather().catch(() => {});
+  updateLeaveBy().catch(() => {});
   updateGas().catch(() => {});
   return advice;
 }
@@ -1177,6 +1207,51 @@ function renderGas(list){
     a.append(go, pr); row.append(l, a); box.append(row);
   });
 }
+
+let lbCache = { key: "", at: 0 };
+function isoLocal(d){
+  const p = n => String(n).padStart(2, "0");
+  const off = -d.getTimezoneOffset(), sg = off >= 0 ? "+" : "-", a = Math.abs(off);
+  return d.getFullYear() + "-" + p(d.getMonth() + 1) + "-" + p(d.getDate()) + "T" + p(d.getHours()) + ":" + p(d.getMinutes()) + ":00" + sg + p(Math.floor(a / 60)) + ":" + p(a % 60);
+}
+function nextWorkday(h){
+  const d = new Date(); d.setHours(h, 0, 0, 0);
+  if (d.getTime() <= Date.now() + 5 * 60000) d.setDate(d.getDate() + 1);
+  while (d.getDay() === 0 || d.getDay() === 6) d.setDate(d.getDate() + 1);
+  return d;
+}
+async function updateLeaveBy(){
+  if (dir !== "in") { $("leaveBy").innerHTML = ""; lbCache.key = ""; return; }
+  const key = destKey();
+  if (lbCache.key === key && Date.now() - lbCache.at < 10 * 60000) return;
+  lbCache = { key, at: Date.now() };
+  const [home, work] = await Promise.all([getHome(), getTarget()]);
+  const out = await Promise.all([8, 9, 10].map(async h => {
+    const target = nextWorkday(h);
+    try {
+      const url = "https://api.tomtom.com/routing/1/calculateRoute/" + home.lat + "," + home.lon + ":" + work.lat + "," + work.lon
+        + "/json?traffic=true&travelMode=car&routeType=fastest&arriveAt=" + encodeURIComponent(isoLocal(target)) + "&key=" + encodeURIComponent(TOMTOM_KEY);
+      const r = await fetch(url); const j = await r.json();
+      const sm = j.routes && j.routes[0] && j.routes[0].summary;
+      if (!sm) return { h, target };
+      return { h, target, leave: new Date(sm.departureTime), mins: Math.round(sm.travelTimeInSeconds / 60) };
+    } catch (e) { return { h, target }; }
+  }));
+  const box = $("leaveBy"); box.innerHTML = "";
+  out.forEach(o => {
+    const d = document.createElement("div"); d.className = "lb";
+    const today = o.target.toDateString() === new Date().toDateString();
+    const a = document.createElement("div"); a.className = "a";
+    a.textContent = "By " + o.h + ":00" + (today ? "" : " " + o.target.toLocaleDateString([], { weekday: "short" }));
+    const l = document.createElement("div"); l.className = "l";
+    const m = document.createElement("div"); m.className = "m";
+    if (o.leave) { l.textContent = o.leave.toLocaleTimeString([], { hour: "numeric", minute: "2-digit" }); m.textContent = "leave by · " + o.mins + " min"; }
+    else { l.textContent = "--"; m.textContent = "not available"; d.classList.add("late"); }
+    d.append(a, l, m); box.append(d);
+  });
+  lastLeaveBy = out;
+}
+let lastLeaveBy = null;
 
 let loadSeq = 0;
 async function load(){
