@@ -1342,13 +1342,15 @@ async function listen(forceNew){
   unlockAudio();
   const btn = $("listenBtn");
   const now = Date.now();
+  if (!readyForSummary()) return;
   const vkey = curVoice();
-  let cached = memSummary[vkey] || await idbGet("summary2:" + vkey);
+  const ckey = vkey + ":" + dir + ":" + destKey();
+  let cached = memSummary[ckey] || await idbGet("summary3:" + ckey);
   const fresh = cached && (now - cached.time) < CACHE_MIN * 60000;
   if (fresh && !forceNew) {
     playBlob(cached.blob);
     const left = Math.max(1, Math.round((cached.time + CACHE_MIN * 60000 - now) / 60000));
-    const other = " A new " + VOICES[vkey].name + " summary is available in " + left + " min.";
+    const other = " A new " + VOICES[vkey].name + " summary for this direction is available in " + left + " min.";
     $("listenNote").textContent = "Replaying the summary from " + stamp(cached.time) + " (no credits used)." + other;
     return;
   }
@@ -1368,8 +1370,8 @@ async function listen(forceNew){
     });
     if (!res.ok) throw new Error("HTTP " + res.status);
     const blob = await res.blob();
-    memSummary[vk] = { blob, text, time: now, dir, voice: vk };
-    idbSet("summary2:" + vk, memSummary[vk]);
+    memSummary[ckey] = { blob, text, time: now, dir, voice: vk };
+    idbSet("summary3:" + ckey, memSummary[ckey]);
     playBlob(blob);
     $("listenNote").textContent = "New summary made at " + stamp(now) + ". Tapping " + V.name + " voice again before " + stamp(now + CACHE_MIN * 60000) + " replays it for free.";
   } catch (e) {
@@ -1383,7 +1385,7 @@ async function listen(forceNew){
 $("listenBtn").onclick = () => listen(false);
 $("voicePick").value = curVoice(); $("listenBtn").textContent = voiceLabel();
 $("voicePick").onchange = e => { try { localStorage.setItem("trafficdash_voice", e.target.value); } catch (x) {} $("listenBtn").textContent = voiceLabel(); };
-$("deviceBtn").onclick = () => { unlockAudio(); if (player) try { player.pause(); } catch (e) {} $("listenNote").textContent = ""; if (!speakFree(buildSummary(true))) $("listenNote").textContent = "This device has no built-in voice."; };
+$("deviceBtn").onclick = () => { unlockAudio(); if (!readyForSummary()) return; if (player) try { player.pause(); } catch (e) {} $("listenNote").textContent = ""; if (!speakFree(buildSummary(true))) $("listenNote").textContent = "This device has no built-in voice."; };
 $("stopBtn").onclick = () => { if (player) player.pause(); if ("speechSynthesis" in window) speechSynthesis.cancel(); $("stopBtn").hidden = true; };
 
 let wxCache = { key: "", at: 0 }, gasCache = { key: "", at: 0 };
@@ -1654,6 +1656,8 @@ function drawTrend(){
 }
 
 let loadSeq = 0;
+let loadedKey = "";
+function readyForSummary(){ if (loadedKey === dir + ":" + destKey()) return true; $("listenNote").textContent = "Still loading the " + (dir === "in" ? "drive to " + destName() : "drive to Hammond") + ". Tap again in a few seconds."; return false; }
 async function load(){
   const seq = ++loadSeq;
   if (!TOMTOM_KEY) {
@@ -1696,6 +1700,7 @@ async function load(){
   applyIncidentAlert(inc);
   const advice = renderRoutes(routes);
   if (advice) $("subline").textContent = advice + " " + $("subline").textContent;
+  loadedKey = dir + ":" + destKey();
   renderDrive();
 }
 
@@ -1763,8 +1768,8 @@ $("crashX").onclick = () => { try { JSON.parse($("crash").dataset.ids || "[]").f
 $("trendBtn").onclick = () => { const b = $("trendBox"); b.hidden = !b.hidden; $("trendBtn").textContent = b.hidden ? "Price trend" : "Hide trend"; if (!b.hidden) loadTrend(); };
 document.querySelectorAll("#trendSeg button").forEach(b => { b.onclick = () => { trendRange = Number(b.dataset.r); document.querySelectorAll("#trendSeg button").forEach(x => x.classList.toggle("on", x === b)); drawTrend(); }; });
 document.querySelectorAll("#roadBtns button").forEach(b => { b.onclick = () => { road = b.dataset.road; load(); }; });
-$("btnIn").onclick = () => { dir = "in"; load(); };
-$("btnHome").onclick = () => { dir = "home"; load(); };
+$("btnIn").onclick = () => { dir = "in"; $("listenNote").textContent = ""; load(); };
+$("btnHome").onclick = () => { dir = "home"; $("listenNote").textContent = ""; load(); };
 $("refresh").onclick = load;
 document.querySelectorAll("#mapBtns a[data-z]").forEach(a => {
   a.onclick = e => {
