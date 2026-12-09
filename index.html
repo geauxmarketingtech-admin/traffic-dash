@@ -6,7 +6,7 @@
 <meta name="color-scheme" content="dark">
 <title>Derrick's I-12 Commute</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
-<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" media="print" onload="this.media='all'">
 <style>
 :root{color-scheme:dark;--bg:#07090D;--panel:rgba(20,24,32,.72);--line:rgba(255,255,255,.07);--line2:rgba(255,255,255,.12);--text:#F4F6FA;--muted:#A3ABB9;--faint:#69718A;--accent:#FF8A5C;--accent2:#FFB36B;--warn:#F2B35E;--green:#5BE3A0;--yellow:#F7CF5C;--orange:#FF9D6E;--red:#FF5C6C}
 *{box-sizing:border-box}
@@ -676,18 +676,40 @@ async function getAltPoints(name, routes){
   return pts;
 }
 
-function classify(route){
+function roadKeys(text){
+  const out = [];
+  const re = /\b(I|US|LA)[\s-]?(\d{1,3})\b/gi;
+  let m;
+  while ((m = re.exec(text || ""))) out.push(m[1].toUpperCase() + m[2]);
+  return out;
+}
+
+function roadMiles(route){
   const ins = (route.guidance && route.guidance.instructions) || [];
-  const roads = new Set();
-  ins.forEach(i => (i.roadNumbers || []).forEach(r => roads.add(r.replace(/[\s-]/g,"").toUpperCase())));
-  if (roads.has("I12")) return "I-12";
-  if (roads.has("LA22")) return "LA 22";
-  if (roads.has("US190")) return "US 190";
-  if (!dest) return null;
-  const count = {};
-  ins.forEach(i => (i.roadNumbers || []).forEach(r => { count[r] = (count[r] || 0) + 1; }));
-  const top = Object.keys(count).sort((x, y) => count[y] - count[x])[0];
-  return top ? top.replace(/^(I|US|LA)-(\d)/, (m, a, b) => a === "I" ? "I-" + b : a + " " + b) : "Local roads";
+  const total = (route.summary && route.summary.lengthInMeters) || 1;
+  const dist = {};
+  ins.forEach((x, k) => {
+    const next = ins[k + 1];
+    const d = Math.max(0, (next ? next.routeOffsetInMeters : total) - (x.routeOffsetInMeters || 0));
+    const keys = new Set(roadKeys((x.roadNumbers || []).join(" ") + " " + (x.street || "") + " " + (x.message || "")));
+    keys.forEach(kk => { dist[kk] = (dist[kk] || 0) + d; });
+  });
+  return { dist, total };
+}
+
+function classify(route){
+  const { dist, total } = roadMiles(route);
+  const share = k => (dist[k] || 0) / total;
+  const hasMotorway = (route.sections || []).some(x => x.sectionType === "MOTORWAY");
+  if (!dest) {
+    if (share("I12") > 0.2 || (route._main && hasMotorway && !share("US190") && !share("LA22"))) return "I-12";
+    if (share("US190") || share("LA22")) return (dist.US190 || 0) >= (dist.LA22 || 0) ? "US 190" : "LA 22";
+    return route._main ? "I-12" : null;
+  }
+  const top = Object.keys(dist).sort((a, b) => dist[b] - dist[a])[0];
+  if (!top) return "Local roads";
+  const m = top.match(/^(I|US|LA)(\d+)$/);
+  return m[1] === "I" ? "I-" + m[2] : m[1] + " " + m[2];
 }
 
 async function routeCall(a, b, extra){
@@ -705,9 +727,10 @@ async function fetchRoutes(){
   const a = dir === "in" ? home : work;
   const b = dir === "in" ? work : home;
   const [main, back] = await Promise.all([
-    routeCall(a, b, "&maxAlternatives=1"),
-    routeCall(a, b, "&maxAlternatives=2&avoid=motorways")
+    routeCall(a, b, "&maxAlternatives=2&sectionType=motorway"),
+    routeCall(a, b, "&maxAlternatives=3&avoid=motorways&sectionType=motorway")
   ]);
+  main.forEach((r, k) => { r._main = k === 0; });
   const best = {};
   main.concat(back).forEach(r => {
     const name = classify(r);
