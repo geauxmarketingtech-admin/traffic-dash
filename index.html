@@ -893,8 +893,9 @@ function buildSummary(){
 function stamp(t){ return new Date(t).toLocaleTimeString([], { hour: "numeric", minute: "2-digit" }); }
 
 function playBlob(blob){
-  if (player) { player.pause(); }
-  player = new Audio(URL.createObjectURL(blob));
+  if (!player) player = new Audio();
+  try { player.pause(); } catch (e) {}
+  player.src = URL.createObjectURL(blob);
   $("stopBtn").hidden = false;
   player.onended = () => { $("stopBtn").hidden = true; };
   player.play().catch(() => { $("stopBtn").hidden = true; });
@@ -912,10 +913,31 @@ function speakFree(text){
   u.onend = () => { $("stopBtn").hidden = true; };
   $("stopBtn").hidden = false;
   speechSynthesis.speak(u);
+  if (IOS) $("listenNote").textContent = "Playing in your iPhone's voice. No sound? Flip off Silent mode (the switch on the side) and turn the volume up.";
+  setTimeout(() => { try { if (!speechSynthesis.speaking && !speechSynthesis.pending) { $("stopBtn").hidden = true; $("listenNote").textContent = "Your device didn't play the voice. Turn off Silent mode, raise the volume, and tap Listen again."; } } catch (e) {} }, 2000);
   return true;
 }
 
+const SILENT = "data:audio/mpeg;base64,SUQzBAAAAAAAI1RTU0UAAAAPAAADTGF2ZjYwLjE2LjEwMAAAAAAAAAAAAAAA//NwwAAAAAAAAAAAAEluZm8AAAAPAAAABgAAAykAWlpaWlpaWlpaWlpaWlpaWnt7e3t7e3t7e3t7e3t7e3t7nJycnJycnJycnJycnJycnL29vb29vb29vb29vb29vb293t7e3t7e3t7e3t7e3t7e3t7/////////////////////AAAAAExhdmM2MC4zMQAAAAAAAAAAAAAAACQCowAAAAAAAAMpso+sIAAAAAAAAAAAAAAAAAD/80DEAAAAA0gAAAAATEFNRTMuMTAwVVVVVVVVVVVVVUxBTUUzLjEwMFVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVf/zQsRbAAADSAAAAABVVVVVVVVVVVVVVVVVVVVVVVVVVUxBTUUzLjEwMFVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVf/zQMSkAAADSAAAAABVVVVVVVVVVVVVVVVVVVVVVVVVTEFNRTMuMTAwVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVV//NCxKMAAANIAAAAAFVVVVVVVVVVVVVVVVVVVVVVVVVVTEFNRTMuMTAwVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVV//NAxKQAAANIAAAAAFVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVX/80LEowAAA0gAAAAAVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVU=";
+const IOS = /iP(hone|ad|od)/.test(navigator.userAgent) || (navigator.platform === "MacIntel" && navigator.maxTouchPoints > 1);
+function unlockAudio(){
+  try {
+    if (!player) player = new Audio();
+    player.src = SILENT;
+    const p = player.play(); if (p && p.catch) p.catch(() => {});
+  } catch (e) {}
+  try {
+    if ("speechSynthesis" in window) {
+      speechSynthesis.cancel();
+      const u = new SpeechSynthesisUtterance(" ");
+      u.volume = 0;
+      speechSynthesis.speak(u);
+    }
+  } catch (e) {}
+}
+
 async function listen(forceNew){
+  unlockAudio();
   const btn = $("listenBtn");
   const now = Date.now();
   let cached = memSummary || await idbGet("summary");
@@ -929,8 +951,8 @@ async function listen(forceNew){
   }
   const text = buildSummary();
   if (!ELEVEN_KEY || ELEVEN_KEY.indexOf("PASTE_") === 0) {
-    speakFree(text);
     $("listenNote").textContent = "";
+    speakFree(text);
     return;
   }
   btn.disabled = true; btn.textContent = "Making summary...";
