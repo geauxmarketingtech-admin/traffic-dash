@@ -241,7 +241,6 @@ h1{font-size:38px;font-weight:800;letter-spacing:-.03em;line-height:1.1;margin:1
       <button class="btnp" id="listenBtn" type="button">Brooklyn voice</button>
       <button class="btn" id="deviceBtn" type="button">&#9654; Default voice</button>
       <button class="btn" id="stopBtn" type="button" hidden>Stop</button>
-      <a href="#" id="newSum" class="lnk" hidden>Make a new summary</a>
     </div>
     <div class="lnote" id="listenNote"></div>
     <div class="seg roads" id="roadBtns" role="group" aria-label="Road">
@@ -1076,7 +1075,7 @@ function renderSteps(){
 let ELEVEN_KEY = CFG.elevenLabsKey || "";
 const VOICE_ID = "zWoalRDt5TZrmW4ROIA7"; /* Brooklyn, female */
 const VOICE_MODEL = "eleven_flash_v2_5";
-const CACHE_MIN = 30;
+const CACHE_MIN = 60;
 let lastInc = null;
 let memSummary = null;
 let player = null;
@@ -1184,12 +1183,11 @@ async function listen(forceNew){
   const btn = $("listenBtn");
   const now = Date.now();
   let cached = memSummary || await idbGet("summary");
-  const fresh = cached && cached.dir === dir && (now - cached.time) < CACHE_MIN * 60000;
+  const fresh = cached && (now - cached.time) < CACHE_MIN * 60000;
   if (fresh && !forceNew) {
     playBlob(cached.blob);
     const left = Math.max(1, Math.round((cached.time + CACHE_MIN * 60000 - now) / 60000));
     $("listenNote").textContent = "Replaying the summary from " + stamp(cached.time) + " (no credits used). A new one is available in " + left + " min.";
-    $("newSum").hidden = false;
     return;
   }
   const text = buildSummary();
@@ -1211,7 +1209,6 @@ async function listen(forceNew){
     idbSet("summary", memSummary);
     playBlob(blob);
     $("listenNote").textContent = "New summary made at " + stamp(now) + ". Tapping Brooklyn voice again before " + stamp(now + CACHE_MIN * 60000) + " replays it for free.";
-    $("newSum").hidden = false;
   } catch (e) {
     speakFree(text);
     $("listenNote").textContent = "Brooklyn voice unavailable (" + e.message + "), so your device's voice read it instead.";
@@ -1222,7 +1219,6 @@ async function listen(forceNew){
 
 $("listenBtn").onclick = () => listen(false);
 $("deviceBtn").onclick = () => { unlockAudio(); if (player) try { player.pause(); } catch (e) {} $("listenNote").textContent = ""; if (!speakFree(buildSummary())) $("listenNote").textContent = "This device has no built-in voice."; };
-$("newSum").onclick = e => { e.preventDefault(); listen(true); };
 $("stopBtn").onclick = () => { if (player) player.pause(); if ("speechSynthesis" in window) speechSynthesis.cancel(); $("stopBtn").hidden = true; };
 
 let wxCache = { key: "", at: 0 }, gasCache = { key: "", at: 0 };
