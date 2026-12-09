@@ -1231,7 +1231,7 @@ function voiceLabel(){ return VOICES[curVoice()].name + " voice"; }
 const VOICE_MODEL = "eleven_flash_v2_5";
 const CACHE_MIN = 60;
 let lastInc = null;
-let memSummary = null;
+let memSummary = {};
 let player = null;
 
 function idb(){
@@ -1342,12 +1342,13 @@ async function listen(forceNew){
   unlockAudio();
   const btn = $("listenBtn");
   const now = Date.now();
-  let cached = memSummary || await idbGet("summary2");
+  const vkey = curVoice();
+  let cached = memSummary[vkey] || await idbGet("summary2:" + vkey);
   const fresh = cached && (now - cached.time) < CACHE_MIN * 60000;
   if (fresh && !forceNew) {
     playBlob(cached.blob);
     const left = Math.max(1, Math.round((cached.time + CACHE_MIN * 60000 - now) / 60000));
-    const other = cached.voice && cached.voice !== curVoice() ? " It's in " + VOICES[cached.voice].name + "'s voice; " + VOICES[curVoice()].name + " can make the next one in " + left + " min." : " A new one is available in " + left + " min.";
+    const other = " A new " + VOICES[vkey].name + " summary is available in " + left + " min.";
     $("listenNote").textContent = "Replaying the summary from " + stamp(cached.time) + " (no credits used)." + other;
     return;
   }
@@ -1367,8 +1368,8 @@ async function listen(forceNew){
     });
     if (!res.ok) throw new Error("HTTP " + res.status);
     const blob = await res.blob();
-    memSummary = { blob, text, time: now, dir, voice: vk };
-    idbSet("summary2", memSummary);
+    memSummary[vk] = { blob, text, time: now, dir, voice: vk };
+    idbSet("summary2:" + vk, memSummary[vk]);
     playBlob(blob);
     $("listenNote").textContent = "New summary made at " + stamp(now) + ". Tapping " + V.name + " voice again before " + stamp(now + CACHE_MIN * 60000) + " replays it for free.";
   } catch (e) {
