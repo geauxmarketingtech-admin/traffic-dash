@@ -72,6 +72,11 @@ h1{font-size:38px;font-weight:800;letter-spacing:-.03em;line-height:1.1;margin:1
 .wx .r{font-size:12px;font-weight:700;color:#8EC5FF;margin-top:4px}
 .wx .w{font-size:11px;color:var(--faint);margin-top:6px;line-height:1.3}
 .wx .w b{display:block;color:var(--text);font-size:12px}
+.trendseg{margin-top:14px}
+.trendhead{font-size:22px;font-weight:800;letter-spacing:-.02em;margin-top:12px}
+.trendsub{font-size:13px;color:var(--muted);margin-top:2px}
+.trendfig{position:relative;height:150px;margin-top:12px}
+.trendfig svg{position:absolute;inset:0;width:100%;height:100%;overflow:visible}
 .gasn{font-weight:600}
 .gasd{font-size:12px;color:var(--muted)}
 .gasa{display:flex;gap:6px;flex-wrap:wrap;justify-content:flex-end}
@@ -255,7 +260,21 @@ h1{font-size:38px;font-weight:800;letter-spacing:-.03em;line-height:1.1;margin:1
   </div>
 
   <div class="panel" id="gasPanel">
-    <div class="eyebrow">Gas on the way</div>
+    <div class="maphead">
+      <div class="eyebrow">Gas on the way</div>
+      <button class="btn" id="trendBtn" type="button">Price trend</button>
+    </div>
+    <div id="trendBox" hidden>
+      <div class="seg trendseg" id="trendSeg" role="group" aria-label="Range">
+        <button type="button" data-r="7">7 days</button>
+        <button type="button" data-r="30" class="on">30 days</button>
+        <button type="button" data-r="182">6 months</button>
+      </div>
+      <div class="trendhead" id="trendHead">Loading prices...</div>
+      <div class="trendsub" id="trendSub"></div>
+      <div class="trendfig" id="trendFig"></div>
+      <div class="stamp" id="trendStamp"></div>
+    </div>
     <div class="rows" id="gasRows"><div class="row"><div class="d">Finding stations...</div></div></div>
   </div>
 
@@ -1253,6 +1272,50 @@ async function updateLeaveBy(){
 }
 let lastLeaveBy = null;
 
+let gasHist = null, trendRange = 30;
+async function loadTrend(){
+  if (!gasHist) {
+    try {
+      const r = await fetch("/api/gas", { cache: "no-store" });
+      const j = await r.json();
+      if (!r.ok) throw new Error(j.error || ("HTTP " + r.status));
+      gasHist = j;
+    } catch (e) {
+      $("trendHead").textContent = "Price trend isn't available yet";
+      $("trendSub").textContent = /EIA_KEY/.test(String(e.message)) ? "It needs a free key from eia.gov." : "Couldn't load prices right now.";
+      return;
+    }
+  }
+  drawTrend();
+}
+function drawTrend(){
+  if (!gasHist) return;
+  const cut = Date.now() - Math.max(trendRange, 14) * 86400000;
+  const pick = a => { const x = a.filter(p => new Date(p.date + "T12:00:00").getTime() >= cut); return x.length >= 2 ? x : a.slice(-2); };
+  const g = pick(gasHist.gulf), u = pick(gasHist.us);
+  const last = g[g.length - 1], first = g[0];
+  const ch = Math.round((last.price - first.price) * 100);
+  const fmt = v => "$" + v.toFixed(2);
+  $("trendHead").textContent = "Gulf Coast regular " + fmt(last.price);
+  $("trendSub").textContent = (ch === 0 ? "No change" : (ch > 0 ? "Up " : "Down ") + Math.abs(ch) + "¢") + " over " + (trendRange === 7 ? "the last week" : trendRange === 30 ? "30 days" : "6 months") + (u.length ? " · U.S. average " + fmt(u[u.length - 1].price) : "");
+  const fig = $("trendFig");
+  const W = fig.clientWidth || 320, H = fig.clientHeight || 150, padL = 44, padB = 22, padT = 8, padR = 8;
+  const all = g.concat(u).map(p => p.price);
+  let lo = Math.min(...all), hi = Math.max(...all); if (hi - lo < 0.1) { lo -= 0.05; hi += 0.05; }
+  const xs = i => padL + (g.length === 1 ? 0 : i * (W - padL - padR) / (g.length - 1));
+  const ys = v => padT + (hi - v) * (H - padT - padB) / (hi - lo);
+  const path = arr => arr.map((p, i) => (i ? "L" : "M") + xs(i).toFixed(1) + " " + ys(p.price).toFixed(1)).join(" ");
+  const dl = d => new Date(d + "T12:00:00").toLocaleDateString([], { month: "short", day: "numeric" });
+  let svg = '<svg viewBox="0 0 ' + W + ' ' + H + '" role="img" aria-label="Gas price trend">';
+  [lo, (lo + hi) / 2, hi].forEach(v => { svg += '<line x1="' + padL + '" x2="' + (W - padR) + '" y1="' + ys(v) + '" y2="' + ys(v) + '" stroke="rgba(255,255,255,.07)"/><text x="' + (padL - 6) + '" y="' + (ys(v) + 4) + '" text-anchor="end" font-size="11" fill="#69718A">' + fmt(v) + '</text>'; });
+  if (u.length === g.length) svg += '<path d="' + path(u) + '" fill="none" stroke="#5E6676" stroke-width="2" stroke-dasharray="4 4"/>';
+  svg += '<path d="' + path(g) + '" fill="none" stroke="#FF8A5C" stroke-width="2.5" stroke-linejoin="round" stroke-linecap="round"/>';
+  g.forEach((p, i) => { if (i === g.length - 1 || g.length <= 6) svg += '<circle cx="' + xs(i) + '" cy="' + ys(p.price) + '" r="3.5" fill="#FF8A5C"/>'; });
+  svg += '<text x="' + padL + '" y="' + (H - 4) + '" font-size="11" fill="#69718A">' + dl(first.date) + '</text><text x="' + (W - padR) + '" y="' + (H - 4) + '" text-anchor="end" font-size="11" fill="#69718A">' + dl(last.date) + '</text></svg>';
+  fig.innerHTML = svg;
+  $("trendStamp").textContent = "Weekly averages from the U.S. Energy Information Administration · orange Gulf Coast, dashed U.S." + (trendRange === 7 ? " · updated weekly, so 7 days shows the last two readings" : "");
+}
+
 let loadSeq = 0;
 async function load(){
   const seq = ++loadSeq;
@@ -1320,6 +1383,8 @@ $("destForm").onsubmit = async e => {
 };
 $("destInput").oninput = () => { $("destErr").textContent = ""; };
 renderDest();
+$("trendBtn").onclick = () => { const b = $("trendBox"); b.hidden = !b.hidden; $("trendBtn").textContent = b.hidden ? "Price trend" : "Hide trend"; if (!b.hidden) loadTrend(); };
+document.querySelectorAll("#trendSeg button").forEach(b => { b.onclick = () => { trendRange = Number(b.dataset.r); document.querySelectorAll("#trendSeg button").forEach(x => x.classList.toggle("on", x === b)); drawTrend(); }; });
 document.querySelectorAll("#roadBtns button").forEach(b => { b.onclick = () => { road = b.dataset.road; load(); }; });
 $("btnIn").onclick = () => { dir = "in"; load(); };
 $("btnHome").onclick = () => { dir = "home"; load(); };
