@@ -1127,7 +1127,6 @@ function buildSummary(){
   }
   if (lastChips && lastChips.length) lastChips.forEach(c => { if (/active now|construction/.test(c)) parts.push(c.replace(/:.*$/, "") + "."); });
   if (lastWx && lastWx.head) parts.push("Weather: " + lastWx.head.replace(/\u00b0/g, " degrees") + ".");
-  parts.push("Check the Waze map for police reports.");
   const e = etaInfo();
   if (e) parts.push("If you leave now, it will take about " + e.mins + " min on " + e.name + ", and you'll arrive around " + e.arrive + ".");
   parts.push("Drive safe.");
