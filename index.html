@@ -104,6 +104,14 @@ h1{font-size:38px;font-weight:800;letter-spacing:-.03em;line-height:1.1;margin:1
 .steps li.arrive::before{content:"";background:linear-gradient(135deg,var(--accent),var(--accent2));border:0}
 .steps .sm{flex:1;font-weight:600;font-size:14px}
 .steps .sd{color:var(--muted);font-size:13px;white-space:nowrap}
+.lock{position:fixed;inset:0;z-index:50;display:grid;place-items:center;padding:20px;background:radial-gradient(900px 500px at 50% -10%,rgba(255,138,92,.18),transparent 60%),rgba(7,9,13,.96);backdrop-filter:blur(14px);-webkit-backdrop-filter:blur(14px)}
+.lockcard{width:100%;max-width:380px;background:var(--panel);border:1px solid var(--line2);border-radius:22px;padding:28px;box-shadow:0 30px 80px rgba(0,0,0,.6);display:flex;flex-direction:column;gap:12px;animation:rise .4s ease both}
+.lockcard h2{margin:6px 0 0;font-size:26px;font-weight:800;letter-spacing:-.02em}
+.lockcard p{margin:0;color:var(--muted);font-size:14px}
+.lockcard .live{align-self:flex-start}
+.lockcard input{background:rgba(255,255,255,.05);border:1px solid var(--line2);border-radius:12px;padding:12px 14px;color:var(--text);font:500 15px Inter,inherit;outline:none}
+.lockcard input:focus{border-color:var(--accent);box-shadow:0 0 0 3px rgba(255,138,92,.2)}
+.lockcard .btnp{justify-content:center}
 .maphead{display:flex;justify-content:space-between;align-items:center;gap:12px}
 .mapwrap{margin-top:14px;border-radius:18px;overflow:hidden;border:1px solid var(--line2);height:440px;background:#0E1118}
 .mapwrap.big{height:760px}
@@ -130,6 +138,16 @@ h1{font-size:38px;font-weight:800;letter-spacing:-.03em;line-height:1.1;margin:1
 </style>
 </head>
 <body>
+<div class="lock" id="lock" hidden>
+  <form class="lockcard" id="lockForm">
+    <span class="live"><i></i>LIVE</span>
+    <h2>Derrick's commute</h2>
+    <p>Enter your password. This device stays unlocked for 30 days.</p>
+    <input id="lockPass" type="password" autocomplete="current-password" placeholder="Password">
+    <button class="btnp go" id="lockBtn" type="submit">Unlock</button>
+    <div class="err" id="lockErr"></div>
+  </form>
+</div>
 <div class="wrap">
   <div class="top">
     <div class="brand"><span class="live"><i></i>LIVE</span><span class="eyebrow" id="eyebrow">Derrick's commute</span></div>
@@ -236,15 +254,15 @@ h1{font-size:38px;font-weight:800;letter-spacing:-.03em;line-height:1.1;margin:1
     <div class="links" id="links"></div>
     <div class="foot">
       <span id="updated">Not updated yet</span>
-      <button class="btn" id="refresh" type="button">Refresh now</button>
+      <span style="display:flex;gap:8px;align-items:center"><a href="#" class="lnk" id="lockNow">Lock now</a><button class="btn" id="refresh" type="button">Refresh now</button></span>
     </div>
   </div>
 </div>
 
-<script src="config.js"></script>
+<script id="lockedKeys">window.TRAFFIC_LOCKED = {"iter":250000,"salt":"CfdYPyGV9tPRlWoVrn8CRw==","iv":"ZqfkcS2ooaDBxnEd","data":"khrk4wvEQHhL4z9yno5LCnW+tH/G5h8tRVFWnDNhuf7wLfH/cpVe96NTMNb3ES8ssozrhHpoovYLaTa+MjAbkeC5/m2QsKP3Rt2eb1LfgenG420="};</script>
 <script>
 const CFG = window.TRAFFIC_CONFIG || {};
-const TOMTOM_KEY = CFG.tomtomKey || "";
+let TOMTOM_KEY = CFG.tomtomKey || "";
 const REFRESH_MS = 120000;
 const ALERT_MPH = 25;
 const MIN_CONFIDENCE = 0.7;
@@ -772,7 +790,7 @@ function renderSteps(){
   navLinks().slice(0, 2).forEach(([t, h]) => { const a = document.createElement("a"); a.href = h; a.target = "_blank"; a.rel = "noopener"; a.textContent = "Start in " + t; dl.append(a); });
 }
 
-const ELEVEN_KEY = CFG.elevenLabsKey || "";
+let ELEVEN_KEY = CFG.elevenLabsKey || "";
 const VOICE_ID = "zWoalRDt5TZrmW4ROIA7"; /* Brooklyn, female */
 const VOICE_MODEL = "eleven_flash_v2_5";
 const CACHE_MIN = 30;
@@ -900,7 +918,7 @@ $("stopBtn").onclick = () => { if (player) player.pause(); if ("speechSynthesis"
 async function load(){
   if (!TOMTOM_KEY) {
     $("headline").textContent = "Add your TomTom key";
-    $("subline").textContent = "Copy config.example.js to config.js and put your key in it.";
+    $("subline").textContent = "Use make-config.html to put your encrypted keys in this page.";
     return;
   }
   $("btnIn").classList.toggle("on", dir === "in");
@@ -989,8 +1007,60 @@ $("mapSize").onclick = e => {
 };
 document.addEventListener("visibilitychange", () => { if (!document.hidden) load(); });
 
-load();
-schedule();
+const UNLOCK_DAYS = 30;
+const UNLOCK_KEY = "trafficdash_unlock";
+
+async function decryptKeys(pass){
+  const L = window.TRAFFIC_LOCKED;
+  const b64 = x => Uint8Array.from(atob(x), c => c.charCodeAt(0));
+  const base = await crypto.subtle.importKey("raw", new TextEncoder().encode(pass), "PBKDF2", false, ["deriveKey"]);
+  const key = await crypto.subtle.deriveKey({ name: "PBKDF2", salt: b64(L.salt), iterations: L.iter, hash: "SHA-256" }, base, { name: "AES-GCM", length: 256 }, false, ["decrypt"]);
+  const out = await crypto.subtle.decrypt({ name: "AES-GCM", iv: b64(L.iv) }, key, b64(L.data));
+  return JSON.parse(new TextDecoder().decode(out));
+}
+
+function useKeys(k){ TOMTOM_KEY = k.tomtomKey || ""; ELEVEN_KEY = k.elevenLabsKey || ""; }
+
+function showLock(msg){
+  $("lock").hidden = false;
+  $("lockErr").textContent = msg || "";
+  setTimeout(() => $("lockPass").focus(), 50);
+}
+
+function startApp(){ $("lock").hidden = true; load(); schedule(); }
+
+function start(){
+  if (!window.TRAFFIC_LOCKED) { startApp(); return; }
+  let saved = null;
+  try { saved = JSON.parse(localStorage.getItem(UNLOCK_KEY) || "null"); } catch (e) {}
+  if (saved && saved.exp > Date.now() && saved.v === window.TRAFFIC_LOCKED.data.slice(0, 16)) { useKeys(saved.keys); startApp(); return; }
+  try { localStorage.removeItem(UNLOCK_KEY); } catch (e) {}
+  showLock(saved && saved.exp <= Date.now() ? "Your 30 days are up. Enter the password again." : "");
+}
+
+$("lockForm").onsubmit = async e => {
+  e.preventDefault();
+  const pass = $("lockPass").value;
+  if (!pass) { $("lockErr").textContent = "Enter the password first."; return; }
+  $("lockBtn").disabled = true; $("lockBtn").textContent = "Unlocking...";
+  try {
+    const keys = await decryptKeys(pass);
+    useKeys(keys);
+    const exp = Date.now() + UNLOCK_DAYS * 86400000;
+    try { localStorage.setItem(UNLOCK_KEY, JSON.stringify({ keys, exp, v: window.TRAFFIC_LOCKED.data.slice(0, 16) })); } catch (e2) {}
+    $("lockPass").value = "";
+    startApp();
+  } catch (err) {
+    $("lockErr").textContent = "That password didn't work. Try again.";
+  } finally {
+    $("lockBtn").disabled = false; $("lockBtn").textContent = "Unlock";
+  }
+};
+$("lockPass").oninput = () => { $("lockErr").textContent = ""; };
+$("lockNow").onclick = e => { e.preventDefault(); try { localStorage.removeItem(UNLOCK_KEY); } catch (x) {} location.reload(); };
+$("lockNow").hidden = !window.TRAFFIC_LOCKED;
+
+start();
 </script>
 </body>
 </html>

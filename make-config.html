@@ -1,0 +1,71 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="color-scheme" content="dark">
+<title>Traffic Dash · Set password</title>
+<style>
+:root{color-scheme:dark}
+body{margin:0;min-height:100vh;display:grid;place-items:center;padding:20px;background:radial-gradient(900px 500px at 50% -10%,rgba(255,138,92,.16),transparent 60%),#07090D;color:#F4F6FA;font:15px/1.55 Inter,-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,sans-serif}
+form{width:100%;max-width:440px;background:rgba(20,24,32,.8);border:1px solid rgba(255,255,255,.12);border-radius:22px;padding:28px;display:flex;flex-direction:column;gap:10px}
+h1{margin:0;font-size:24px;font-weight:800;letter-spacing:-.02em}
+p{margin:0 0 6px;color:#A3ABB9;font-size:14px}
+label{font-size:12px;font-weight:600;letter-spacing:.08em;text-transform:uppercase;color:#A3ABB9;margin-top:6px}
+input{background:rgba(255,255,255,.05);border:1px solid rgba(255,255,255,.12);border-radius:12px;padding:11px 14px;color:#F4F6FA;font:500 14px inherit;outline:none}
+input:focus{border-color:#FF8A5C}
+button{margin-top:10px;background:linear-gradient(135deg,#FF8A5C,#FFB36B);color:#140A05;border:0;border-radius:12px;padding:11px 18px;font:700 14px inherit;cursor:pointer}
+.err{color:#FF5C6C;font-size:13px;min-height:1em}
+.ok{color:#5BE3A0;font-size:13px}
+</style>
+</head>
+<body>
+<form id="f">
+  <h1>Set password and keys</h1>
+  <p>Encrypts your keys with a password and puts them inside your Traffic Dash page. Everything happens in this browser; nothing is sent anywhere.</p>
+  <label for="page">Your current index.html</label>
+  <input id="page" type="file" accept=".html,text/html" required>
+  <label for="tt">TomTom key</label>
+  <input id="tt" autocomplete="off" required>
+  <label for="el">ElevenLabs key (optional)</label>
+  <input id="el" autocomplete="off">
+  <label for="pw">Password</label>
+  <input id="pw" type="password" autocomplete="new-password" required>
+  <label for="pw2">Password again</label>
+  <input id="pw2" type="password" autocomplete="new-password" required>
+  <button type="submit">Download updated index.html</button>
+  <div class="err" id="err"></div>
+  <div class="ok" id="ok"></div>
+</form>
+<script>
+const $ = id => document.getElementById(id);
+const b64 = u => btoa(String.fromCharCode(...u));
+$("f").onsubmit = async e => {
+  e.preventDefault();
+  $("err").textContent = ""; $("ok").textContent = "";
+  const tt = $("tt").value.trim(), el = $("el").value.trim(), pw = $("pw").value;
+  if (!tt) { $("err").textContent = "Enter your TomTom key."; return; }
+  if (pw.length < 8) { $("err").textContent = "Use a password of at least 8 characters."; return; }
+  if (pw !== $("pw2").value) { $("err").textContent = "The passwords don't match."; return; }
+  const file = $("page").files[0];
+  if (!file) { $("err").textContent = "Choose your current index.html."; return; }
+  const page = await file.text();
+  const re = /<script id="lockedKeys">[\s\S]*?<\/script>/;
+  if (!re.test(page)) { $("err").textContent = "That file isn't a Traffic Dash page."; return; }
+  const iter = 250000;
+  const salt = crypto.getRandomValues(new Uint8Array(16));
+  const iv = crypto.getRandomValues(new Uint8Array(12));
+  const base = await crypto.subtle.importKey("raw", new TextEncoder().encode(pw), "PBKDF2", false, ["deriveKey"]);
+  const key = await crypto.subtle.deriveKey({ name: "PBKDF2", salt, iterations: iter, hash: "SHA-256" }, base, { name: "AES-GCM", length: 256 }, false, ["encrypt"]);
+  const data = new Uint8Array(await crypto.subtle.encrypt({ name: "AES-GCM", iv }, key, new TextEncoder().encode(JSON.stringify({ tomtomKey: tt, elevenLabsKey: el }))));
+  const blob = JSON.stringify({ iter, salt: b64(salt), iv: b64(iv), data: b64(data) });
+  const out = page.replace(re, () => '<script id="lockedKeys">window.TRAFFIC_LOCKED = ' + blob + ';<\/script>');
+  const a = document.createElement("a");
+  a.href = URL.createObjectURL(new Blob([out], { type: "text/html" }));
+  a.download = "index.html";
+  a.click();
+  $("ok").textContent = "Updated index.html downloaded. Upload it in place of the old one. Every device will need the new password.";
+};
+</script>
+</body>
+</html>

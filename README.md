@@ -16,12 +16,13 @@ Derrick's live commute dashboard for I-12 between Hammond and Northlake Behavior
 
 ## Setup
 
-1. Copy `config.example.js` to `config.js`.
-2. Put your TomTom key in `tomtomKey` (Traffic, Routing and Search APIs enabled).
-3. Optional: put an ElevenLabs key in `elevenLabsKey`. Use a Text to Speech only key with a monthly credit limit.
-4. Open `index.html` in a browser, or host both files together on a web server.
+Traffic Dash is one file: `index.html`. Host it anywhere, or open it straight from your computer.
 
-`config.js` is in `.gitignore`, so keys stay out of the repo. Anyone who can load the hosted page can see the keys in the browser, so keep the hosted URL private and use limited keys.
+- **Password:** the TomTom and ElevenLabs keys are encrypted inside the page (AES-256-GCM, with the key derived from your password using PBKDF2 at 250,000 rounds). Nobody can use the keys without the password, even if they get the file.
+- **30-day unlock:** after you enter the password, that device stays unlocked for 30 days, then asks again. "Lock now" at the bottom locks it right away.
+- **Changing the password or keys:** open `make-config.html`, choose your current `index.html`, enter the keys and a new password, and download the updated `index.html`. Every device will need the new password.
+
+Use a TomTom key with the Traffic, Routing and Search APIs enabled. For ElevenLabs, use a Text to Speech only key with a monthly credit limit.
 
 ## Data sources
 
@@ -37,3 +38,4 @@ Derrick's live commute dashboard for I-12 between Hammond and Northlake Behavior
 - `CACHE_MIN`: how long a voice summary is reused (default 30 minutes)
 - `POINTS`: the I-12 exit checkpoints
 - `HOME_ADDR` and `WORK_ADDR`: home and work addresses
+- `UNLOCK_DAYS`: how long a device stays unlocked (default 30)
