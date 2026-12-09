@@ -909,7 +909,7 @@ async function listen(forceNew){
   const text = buildSummary();
   if (!ELEVEN_KEY || ELEVEN_KEY.indexOf("PASTE_") === 0) {
     speakFree(text);
-    $("listenNote").textContent = "Using your device's built-in voice. Add an ElevenLabs key to hear Brooklyn.";
+    $("listenNote").textContent = "";
     return;
   }
   btn.disabled = true; btn.textContent = "Making summary...";
