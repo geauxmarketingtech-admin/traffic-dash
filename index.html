@@ -116,7 +116,8 @@ h1{font-size:38px;font-weight:800;letter-spacing:-.03em;line-height:1.1;margin:1
 .chip.szon{color:#140A05;background:#F7CF5C;border-color:#F7CF5C}
 .eta{font-size:15px;font-weight:600;color:var(--text);margin-top:6px}
 .eta:empty{display:none}
-.fuel{font-size:13px;color:var(--muted);margin-top:4px}.fuel:empty{display:none}
+.fuelbig{font-size:34px;font-weight:800;letter-spacing:-.02em;margin-top:8px;font-variant-numeric:tabular-nums}
+.fuel{font-size:14px;color:var(--muted);margin-top:4px}.fuel:empty{display:none}
 .fuel a{color:var(--muted);text-decoration:underline;text-underline-offset:3px}
 .drvgo{margin-left:auto;margin-right:8px}
 .drive{position:fixed;inset:0;z-index:60;background:#07090d;color:#fff;display:flex;flex-direction:column;padding:max(18px,env(safe-area-inset-top)) 22px max(22px,env(safe-area-inset-bottom));overflow-y:auto;font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,sans-serif}
@@ -324,7 +325,6 @@ h1{font-size:38px;font-weight:800;letter-spacing:-.03em;line-height:1.1;margin:1
     <div class="eyebrow">Best route right now · I-12 vs US 190 vs LA 22</div>
     <div class="pick" id="routePick">Checking routes...</div>
     <div class="eta" id="eta"></div>
-    <div class="fuel" id="fuel"></div>
     <div class="leaveby" id="leaveBy"></div>
     <div class="stamp" id="rtStamp"></div>
     <div class="rows" id="routeRows"></div>
@@ -333,6 +333,12 @@ h1{font-size:38px;font-weight:800;letter-spacing:-.03em;line-height:1.1;margin:1
       <ol class="steps" id="steps"></ol>
       <div class="links" id="dirLinks"></div>
     </div>
+  </div>
+
+  <div class="panel" id="fuelPanel" hidden>
+    <div class="eyebrow">Gas for this trip</div>
+    <div class="fuelbig" id="fuelBig">--</div>
+    <div class="fuel" id="fuel"></div>
   </div>
 
   <div class="panel" id="wxPanel">
@@ -1110,11 +1116,13 @@ function fuelInfo(){
 function renderFuel(){
   const el = $("fuel"); if (!el) return;
   const f = fuelInfo();
+  $("fuelPanel").hidden = !f;
   if (!f) { el.textContent = ""; return; }
+  $("fuelBig").textContent = f.cost != null ? "$" + f.cost.toFixed(2) : f.gallons.toFixed(1) + " gal";
   el.innerHTML = "";
   el.append(f.cost != null
-    ? "Gas for this trip: about $" + f.cost.toFixed(2) + " (" + f.miles + " mi at " + f.mpg + " MPG, $" + f.price.toFixed(2) + "/gal " + f.src + "). "
-    : "Gas for this trip: about " + f.gallons.toFixed(1) + " gallons (" + f.miles + " mi at " + f.mpg + " MPG). Set your gas price to see the cost. ");
+    ? "About " + f.gallons.toFixed(1) + " gallons for " + f.miles + " mi one way at " + f.mpg + " MPG, with gas at $" + f.price.toFixed(2) + "/gal (" + f.src + "). Round trip about $" + (f.cost * 2).toFixed(2) + ". "
+    : f.miles + " mi one way at " + f.mpg + " MPG. Set your gas price to see the cost. ");
   const a = document.createElement("a"); a.href = "#"; a.textContent = "Change";
   a.onclick = ev => {
     ev.preventDefault();
