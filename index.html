@@ -116,6 +116,27 @@ h1{font-size:38px;font-weight:800;letter-spacing:-.03em;line-height:1.1;margin:1
 .chip.szon{color:#140A05;background:#F7CF5C;border-color:#F7CF5C}
 .eta{font-size:15px;font-weight:600;color:var(--text);margin-top:6px}
 .eta:empty{display:none}
+.fuel{font-size:13px;color:var(--muted);margin-top:4px}.fuel:empty{display:none}
+.fuel a{color:var(--muted);text-decoration:underline;text-underline-offset:3px}
+.drvgo{margin-left:auto;margin-right:8px}
+.drive{position:fixed;inset:0;z-index:60;background:#07090d;color:#fff;display:flex;flex-direction:column;padding:max(18px,env(safe-area-inset-top)) 22px max(22px,env(safe-area-inset-bottom));overflow-y:auto;font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,sans-serif}
+.drive[hidden]{display:none!important}
+.drvtop{display:flex;justify-content:space-between;align-items:center}
+.drvtag{font-size:13px;font-weight:800;letter-spacing:.14em;color:var(--accent)}
+.drvexit{background:#fff;color:#000;border:0;border-radius:14px;font-size:20px;font-weight:800;padding:14px 26px;cursor:pointer}
+.drvdir{margin-top:22px;font-size:18px;font-weight:700;color:#a3abb9;text-transform:uppercase;letter-spacing:.08em}
+.drvroute{font-size:34px;font-weight:800;line-height:1.15;margin-top:8px}
+.drvbig{font-size:110px;font-weight:900;line-height:1;margin-top:18px;letter-spacing:-.04em}
+.drvbig small{font-size:30px;font-weight:700;margin-left:8px;color:#a3abb9;letter-spacing:0}
+.drvarr{font-size:26px;font-weight:700;margin-top:6px}
+.drvspd{font-size:22px;color:#7ee2a8;font-weight:700;margin-top:14px}
+.drvalert{margin-top:18px;background:#5a1414;border:2px solid #ff5a5a;border-radius:16px;padding:16px;font-size:22px;font-weight:800}
+.drvbtns{display:grid;gap:12px;margin-top:auto;padding-top:24px}
+.drvbtn{display:block;text-align:center;background:linear-gradient(135deg,var(--accent),var(--accent2));color:#140A05;border:0;border-radius:18px;font-size:24px;font-weight:800;padding:22px;cursor:pointer;text-decoration:none}
+.drvbtn.alt{background:#1b2130;color:#fff}
+.drvbtn.nav{background:#1f6feb;color:#fff}
+.drvfoot{display:flex;justify-content:space-between;align-items:center;margin-top:14px;color:#a3abb9;font-size:14px}
+.drvswap{background:none;border:1px solid #3a4152;color:#fff;border-radius:12px;padding:12px 16px;font-size:17px;font-weight:700;cursor:pointer}
 .stamp{font-size:12px;color:var(--faint);margin-top:10px}
 .stamp::before{content:"";display:inline-block;width:6px;height:6px;border-radius:50%;background:var(--faint);margin-right:7px;vertical-align:1px}
 .err{color:var(--red);font-size:13px;margin-top:10px}
@@ -211,9 +232,25 @@ h1{font-size:38px;font-weight:800;letter-spacing:-.03em;line-height:1.1;margin:1
     <button class="crashx" id="crashX" type="button" aria-label="Dismiss alert">×</button>
   </div>
 </div>
+<div class="drive" id="drive" hidden>
+  <div class="drvtop"><span class="drvtag">DRIVING MODE</span><button class="drvexit" id="drvExit" type="button">Exit</button></div>
+  <div class="drvdir" id="drvDir">To Northlake</div>
+  <div class="drvroute" id="drvRoute">Checking routes...</div>
+  <div class="drvbig"><span id="drvMins">--</span><small>min</small></div>
+  <div class="drvarr" id="drvArr"></div>
+  <div class="drvspd" id="drvSpd"></div>
+  <div class="drvalert" id="drvAlert" hidden></div>
+  <div class="drvbtns">
+    <button class="drvbtn" id="drvVoice" type="button">&#9654; Brooklyn voice</button>
+    <button class="drvbtn alt" id="drvDefault" type="button">&#9654; Default voice</button>
+    <a class="drvbtn nav" id="drvNav" href="#" target="_blank" rel="noopener">Start in Google Maps</a>
+  </div>
+  <div class="drvfoot"><button class="drvswap" id="drvSwap" type="button">Switch to Hammond</button><span id="drvStamp"></span></div>
+</div>
 <div class="wrap">
   <div class="top">
     <div class="brand"><span class="live"><i></i>LIVE</span><span class="eyebrow" id="eyebrow">Derrick's commute</span></div>
+    <button class="btn drvgo" id="drvOpen" type="button">Driving mode</button>
     <div class="seg" role="group" aria-label="Direction">
       <button id="btnIn" type="button">To Northlake</button>
       <button id="btnHome" type="button">To Hammond</button>
@@ -287,6 +324,7 @@ h1{font-size:38px;font-weight:800;letter-spacing:-.03em;line-height:1.1;margin:1
     <div class="eyebrow">Best route right now · I-12 vs US 190 vs LA 22</div>
     <div class="pick" id="routePick">Checking routes...</div>
     <div class="eta" id="eta"></div>
+    <div class="fuel" id="fuel"></div>
     <div class="leaveby" id="leaveBy"></div>
     <div class="stamp" id="rtStamp"></div>
     <div class="rows" id="routeRows"></div>
@@ -1053,9 +1091,44 @@ function etaInfo(){
   const name = b[road] ? road : keys.reduce((x, y) => b[y].mins < b[x].mins ? y : x);
   const mins = b[name].mins;
   const arrive = new Date(Date.now() + mins * 60000).toLocaleTimeString([], { hour: "numeric", minute: "2-digit" });
-  return { name, mins, arrive };
+  return { name, mins, arrive, miles: b[name].miles };
+}
+const MPG_DEFAULT = 25; /* 2014 Challenger V6: EPA 27 highway, 21 combined; mostly I-12 */
+function fuelSettings(){
+  let mpg = MPG_DEFAULT, price = null;
+  try { mpg = parseFloat(localStorage.getItem("trafficdash_mpg")) || MPG_DEFAULT; price = parseFloat(localStorage.getItem("trafficdash_gas")) || null; } catch (e) {}
+  let src = "your price";
+  if (!price && gasHist && gasHist.gulf && gasHist.gulf.length) { price = gasHist.gulf[gasHist.gulf.length - 1].price; src = "Gulf Coast average"; }
+  return { mpg, price, src };
+}
+function fuelInfo(){
+  const e = etaInfo(); if (!e || !e.miles) return null;
+  const f = fuelSettings(); if (!f.price) return { miles: e.miles, mpg: f.mpg, gallons: e.miles / f.mpg };
+  const gallons = e.miles / f.mpg;
+  return { miles: e.miles, mpg: f.mpg, price: f.price, src: f.src, gallons, cost: gallons * f.price };
+}
+function renderFuel(){
+  const el = $("fuel"); if (!el) return;
+  const f = fuelInfo();
+  if (!f) { el.textContent = ""; return; }
+  el.innerHTML = "";
+  el.append(f.cost != null
+    ? "Gas for this trip: about $" + f.cost.toFixed(2) + " (" + f.miles + " mi at " + f.mpg + " MPG, $" + f.price.toFixed(2) + "/gal " + f.src + "). "
+    : "Gas for this trip: about " + f.gallons.toFixed(1) + " gallons (" + f.miles + " mi at " + f.mpg + " MPG). Set your gas price to see the cost. ");
+  const a = document.createElement("a"); a.href = "#"; a.textContent = "Change";
+  a.onclick = ev => {
+    ev.preventDefault();
+    const fs = fuelSettings();
+    const p = prompt("Price per gallon you pay (regular), like 3.29. Leave blank to use the Gulf Coast average.", fs.src === "your price" && fs.price ? fs.price.toFixed(2) : "");
+    if (p !== null) { try { const v = parseFloat(p.replace(/[^0-9.]/g, "")); if (v > 0 && v < 20) localStorage.setItem("trafficdash_gas", v); else localStorage.removeItem("trafficdash_gas"); } catch (x) {} }
+    const m = prompt("Your miles per gallon on this drive. 25 is the starting guess for your V6 Challenger.", String(fs.mpg));
+    if (m !== null) { try { const v = parseFloat(m); if (v > 5 && v < 80) localStorage.setItem("trafficdash_mpg", v); } catch (x) {} }
+    renderFuel(); renderDrive();
+  };
+  el.append(a);
 }
 function renderEta(){
+  renderFuel(); renderDrive();
   const e = etaInfo();
   $("eta").textContent = e ? "Leave now: about " + e.mins + " min on " + e.name + ", arriving around " + e.arrive + (dir === "in" ? " at " + destName() : dir === "home" ? " in Hammond" : "") + "." : "";
 }
@@ -1151,6 +1224,8 @@ function buildSummary(withTimes){
   if (withTimes) {
     const e = etaInfo();
     if (e) parts.push("If you leave now, it will take about " + e.mins + " min on " + e.name + ", and you'll arrive around " + e.arrive + ".");
+    const f = fuelInfo();
+    if (f && f.cost != null) parts.push("Gas for the trip runs about " + f.cost.toFixed(2).replace(/\.(\d\d)$/, " dollars and $1 cents") + ".");
   }
   parts.push("Drive safe.");
   return speakable(parts.join(" "));
@@ -1559,7 +1634,45 @@ async function load(){
   applyIncidentAlert(inc);
   const advice = renderRoutes(routes);
   if (advice) $("subline").textContent = advice + " " + $("subline").textContent;
+  renderDrive();
 }
+
+function renderDrive(){
+  if (!$("drive") || $("drive").hidden) return;
+  const e = etaInfo();
+  $("drvDir").textContent = dir === "in" ? "To " + destName() : "To Hammond";
+  $("drvSwap").textContent = dir === "in" ? "Switch to Hammond" : "Switch to Northlake";
+  const pick = $("routePick").textContent;
+  $("drvRoute").textContent = /Checking|Couldn't/.test(pick) ? pick : pick.replace(/, (about )?\d+ min.*$/, "").replace(/\.$/, "");
+  $("drvMins").textContent = e ? e.mins : "--";
+  const f = fuelInfo();
+  $("drvArr").textContent = e ? "Arrive about " + e.arrive + (f && f.cost != null ? " · gas ~$" + f.cost.toFixed(2) : "") : "";
+  const sp = avgSpeeds["I-12:" + dir];
+  $("drvSpd").textContent = sp && Date.now() - sp.at < 20 * 60000 ? "Cars moving about " + sp.mph + " mph on I-12" : "";
+  const big = lastInc && lastInc.list ? lastInc.list.find(i => i.on12 && (i.cat === 1 || i.cat === 8)) : null;
+  $("drvAlert").hidden = !big;
+  if (big) $("drvAlert").textContent = big.label + " on I-12" + (big.from ? " near " + big.from : "");
+  $("drvVoice").innerHTML = "&#9654; " + voiceLabel();
+  const g = navLinks()[0]; $("drvNav").href = g[1];
+  $("drvStamp").textContent = "Updated " + new Date().toLocaleTimeString([], { hour: "numeric", minute: "2-digit" });
+}
+let wakeLock = null;
+async function openDrive(){
+  $("drive").hidden = false; document.body.style.overflow = "hidden";
+  try { history.replaceState(null, "", location.pathname + "?drive=1"); } catch (e) {}
+  try { if (navigator.wakeLock) wakeLock = await navigator.wakeLock.request("screen"); } catch (e) {}
+  renderDrive();
+}
+function closeDrive(){
+  $("drive").hidden = true; document.body.style.overflow = "";
+  try { history.replaceState(null, "", location.pathname); } catch (e) {}
+  try { if (wakeLock) wakeLock.release(); } catch (e) {} wakeLock = null;
+}
+$("drvOpen").onclick = openDrive;
+$("drvExit").onclick = closeDrive;
+$("drvVoice").onclick = () => listen(false);
+$("drvDefault").onclick = () => $("deviceBtn").onclick();
+$("drvSwap").onclick = () => { dir = dir === "in" ? "home" : "in"; renderDrive(); load(); };
 
 function schedule(){
   clearInterval(timer);
@@ -1635,7 +1748,7 @@ function showLock(msg){
   setTimeout(() => $("lockPass").focus(), 50);
 }
 
-function startApp(){ try { document.activeElement && document.activeElement.blur(); } catch (e) {} $("lock").hidden = true; window.scrollTo(0, 0); load(); schedule(); }
+function startApp(){ try { document.activeElement && document.activeElement.blur(); } catch (e) {} $("lock").hidden = true; window.scrollTo(0, 0); if (/[?&]drive=1/.test(location.search)) openDrive(); load(); schedule(); }
 
 function start(){
   if (!window.TRAFFIC_LOCKED) { startApp(); return; }
