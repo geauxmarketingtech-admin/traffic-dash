@@ -62,6 +62,8 @@ h1{font-size:38px;font-weight:800;letter-spacing:-.03em;line-height:1.1;margin:1
 .names div{font-size:11px;color:var(--muted);text-align:center;line-height:1.3}
 .legend{display:flex;gap:16px;flex-wrap:wrap;margin-top:16px;font-size:12px;color:var(--muted)}
 .legend i{display:inline-block;width:8px;height:8px;border-radius:50%;margin-right:6px;vertical-align:1px}
+.eta{font-size:15px;font-weight:600;color:var(--text);margin-top:6px}
+.eta:empty{display:none}
 .stamp{font-size:12px;color:var(--faint);margin-top:10px}
 .stamp::before{content:"";display:inline-block;width:6px;height:6px;border-radius:50%;background:var(--faint);margin-right:7px;vertical-align:1px}
 .err{color:var(--red);font-size:13px;margin-top:10px}
@@ -209,6 +211,7 @@ h1{font-size:38px;font-weight:800;letter-spacing:-.03em;line-height:1.1;margin:1
   <div class="panel" id="routePanel">
     <div class="eyebrow">Best route right now · I-12 vs US 190 vs LA 22</div>
     <div class="pick" id="routePick">Checking routes...</div>
+    <div class="eta" id="eta"></div>
     <div class="stamp" id="rtStamp"></div>
     <div class="rows" id="routeRows"></div>
     <div class="dirbar"><button class="btn" id="dirBtn" type="button">Turn-by-turn directions</button><span class="stampi" id="dirFor"></span></div>
@@ -784,10 +787,25 @@ function renderRoutes(best){
   });
   lastBest = best;
   renderSteps();
+  renderEta();
   return advice;
 }
 
 let lastBest = null;
+function etaInfo(){
+  const b = lastBest;
+  if (!b || b.error) return null;
+  const keys = Object.keys(b);
+  if (!keys.length) return null;
+  const name = b[road] ? road : keys.reduce((x, y) => b[y].mins < b[x].mins ? y : x);
+  const mins = b[name].mins;
+  const arrive = new Date(Date.now() + mins * 60000).toLocaleTimeString([], { hour: "numeric", minute: "2-digit" });
+  return { name, mins, arrive };
+}
+function renderEta(){
+  const e = etaInfo();
+  $("eta").textContent = e ? "Leave now: about " + e.mins + " min on " + e.name + ", arriving around " + e.arrive + (dir === "in" ? " at " + destName() : dir === "home" ? " in Hammond" : "") + "." : "";
+}
 function fmtDist(m){ const mi = m / 1609.34; return mi < 0.2 ? Math.round(m * 3.28084 / 50) * 50 + " ft" : (mi < 10 ? mi.toFixed(1) : Math.round(mi)) + " mi"; }
 function renderSteps(){
   const best = lastBest;
@@ -865,7 +883,10 @@ function buildSummary(){
       parts.push("No wrecks or closures reported on I-12.");
     }
   }
-  parts.push("Check the Waze map for police reports. Drive safe.");
+  parts.push("Check the Waze map for police reports.");
+  const e = etaInfo();
+  if (e) parts.push("If you leave now, it will take about " + e.mins + " min on " + e.name + ", and you'll arrive around " + e.arrive + ".");
+  parts.push("Drive safe.");
   return speakable(parts.join(" "));
 }
 
