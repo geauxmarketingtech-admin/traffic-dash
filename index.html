@@ -41,6 +41,8 @@ h1{font-size:38px;font-weight:800;letter-spacing:-.03em;line-height:1.1;margin:1
 .btnp:disabled{opacity:.6;cursor:wait;transform:none}
 .btn{background:rgba(255,255,255,.04);border:1px solid var(--line2);color:var(--text);border-radius:12px;padding:8px 14px;font:600 13px Inter,-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,sans-serif;cursor:pointer;transition:background .15s}
 .btn:hover{background:rgba(255,255,255,.09)}
+.vpick{background:rgba(255,255,255,.04);border:1px solid var(--line2);color:var(--text);border-radius:12px;padding:9px 12px;font:600 16px -apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,sans-serif;cursor:pointer}
+.vpick option{background:#151922;color:#fff}
 .lnk{font-size:12px;color:var(--muted);text-decoration:underline;text-decoration-color:rgba(163,171,185,.4);text-underline-offset:3px}
 .lnote{font-size:12px;color:var(--faint);margin-top:8px}
 .roads{margin-top:22px}
@@ -239,6 +241,13 @@ h1{font-size:38px;font-weight:800;letter-spacing:-.03em;line-height:1.1;margin:1
     <p class="sub" id="subline">Pulling live speeds at each exit and on ramp.</p>
     <div class="listen">
       <button class="btnp" id="listenBtn" type="button">Brooklyn voice</button>
+      <select id="voicePick" class="vpick" aria-label="Voice">
+        <option value="brooklyn">Brooklyn</option>
+        <option value="jamicia">Jamicia</option>
+        <option value="monique">Monique</option>
+        <option value="alesha">Alesha</option>
+        <option value="dakota">Dakota H</option>
+      </select>
       <button class="btn" id="deviceBtn" type="button">&#9654; Default voice</button>
       <button class="btn" id="stopBtn" type="button" hidden>Stop</button>
     </div>
@@ -1073,7 +1082,15 @@ function renderSteps(){
 }
 
 let ELEVEN_KEY = CFG.elevenLabsKey || "";
-const VOICE_ID = "zWoalRDt5TZrmW4ROIA7"; /* Brooklyn, female */
+const VOICES = {
+  brooklyn: { id: "zWoalRDt5TZrmW4ROIA7", name: "Brooklyn" },
+  jamicia: { id: "gKryUNZzRDpaLbPZPsQp", name: "Jamicia" },
+  monique: { id: "by1FOA3xDHCFlSWciiDQ", name: "Monique" },
+  alesha: { id: "g2ojWlDmz1i80BHVnl6v", name: "Alesha" },
+  dakota: { id: "P7x743VjyZEOihNNygQ9", name: "Dakota H" }
+};
+function curVoice(){ let k = "brooklyn"; try { k = localStorage.getItem("trafficdash_voice") || k; } catch (e) {} return VOICES[k] ? k : "brooklyn"; }
+function voiceLabel(){ return VOICES[curVoice()].name + " voice"; }
 const VOICE_MODEL = "eleven_flash_v2_5";
 const CACHE_MIN = 60;
 let lastInc = null;
@@ -1189,9 +1206,11 @@ async function listen(forceNew){
   if (fresh && !forceNew) {
     playBlob(cached.blob);
     const left = Math.max(1, Math.round((cached.time + CACHE_MIN * 60000 - now) / 60000));
-    $("listenNote").textContent = "Replaying the summary from " + stamp(cached.time) + " (no credits used). A new one is available in " + left + " min.";
+    const other = cached.voice && cached.voice !== curVoice() ? " It's in " + VOICES[cached.voice].name + "'s voice; " + VOICES[curVoice()].name + " can make the next one in " + left + " min." : " A new one is available in " + left + " min.";
+    $("listenNote").textContent = "Replaying the summary from " + stamp(cached.time) + " (no credits used)." + other;
     return;
   }
+  const vk = curVoice(), V = VOICES[vk];
   const text = buildSummary();
   if (!ELEVEN_KEY || ELEVEN_KEY.indexOf("PASTE_") === 0) {
     $("listenNote").textContent = "";
@@ -1200,26 +1219,28 @@ async function listen(forceNew){
   }
   btn.disabled = true; btn.textContent = "Making summary...";
   try {
-    const res = await fetch("https://api.elevenlabs.io/v1/text-to-speech/" + VOICE_ID + "?output_format=mp3_44100_64", {
+    const res = await fetch("https://api.elevenlabs.io/v1/text-to-speech/" + V.id + "?output_format=mp3_44100_64", {
       method: "POST",
       headers: { "xi-api-key": ELEVEN_KEY, "Content-Type": "application/json", "Accept": "audio/mpeg" },
       body: JSON.stringify({ text, model_id: VOICE_MODEL })
     });
     if (!res.ok) throw new Error("HTTP " + res.status);
     const blob = await res.blob();
-    memSummary = { blob, text, time: now, dir };
+    memSummary = { blob, text, time: now, dir, voice: vk };
     idbSet("summary2", memSummary);
     playBlob(blob);
-    $("listenNote").textContent = "New summary made at " + stamp(now) + ". Tapping Brooklyn voice again before " + stamp(now + CACHE_MIN * 60000) + " replays it for free.";
+    $("listenNote").textContent = "New summary made at " + stamp(now) + ". Tapping " + V.name + " voice again before " + stamp(now + CACHE_MIN * 60000) + " replays it for free.";
   } catch (e) {
     speakFree(text);
-    $("listenNote").textContent = "Brooklyn voice unavailable (" + e.message + "), so your device's voice read it instead.";
+    $("listenNote").textContent = V.name + " voice unavailable (" + e.message + "), so your device's voice read it instead.";
   } finally {
-    btn.disabled = false; btn.textContent = "Brooklyn voice";
+    btn.disabled = false; btn.textContent = voiceLabel();
   }
 }
 
 $("listenBtn").onclick = () => listen(false);
+$("voicePick").value = curVoice(); $("listenBtn").textContent = voiceLabel();
+$("voicePick").onchange = e => { try { localStorage.setItem("trafficdash_voice", e.target.value); } catch (x) {} $("listenBtn").textContent = voiceLabel(); };
 $("deviceBtn").onclick = () => { unlockAudio(); if (player) try { player.pause(); } catch (e) {} $("listenNote").textContent = ""; if (!speakFree(buildSummary(true))) $("listenNote").textContent = "This device has no built-in voice."; };
 $("stopBtn").onclick = () => { if (player) player.pause(); if ("speechSynthesis" in window) speechSynthesis.cancel(); $("stopBtn").hidden = true; };
 
