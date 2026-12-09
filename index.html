@@ -64,6 +64,18 @@ h1{font-size:38px;font-weight:800;letter-spacing:-.03em;line-height:1.1;margin:1
 .names div{font-size:11px;color:var(--muted);text-align:center;line-height:1.3}
 .legend{display:flex;gap:16px;flex-wrap:wrap;margin-top:16px;font-size:12px;color:var(--muted)}
 .legend i{display:inline-block;width:8px;height:8px;border-radius:50%;margin-right:6px;vertical-align:1px}
+.wxhead{font-size:18px;font-weight:700;letter-spacing:-.01em;margin:10px 0 4px}
+.wxgrid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;margin-top:12px}
+.wx{border:1px solid var(--line);border-radius:16px;padding:12px 10px;background:rgba(255,255,255,.03);text-align:center}
+.wx .t{font-size:24px;font-weight:800;letter-spacing:-.02em}
+.wx .c{font-size:12px;color:var(--muted);margin-top:2px;line-height:1.3}
+.wx .r{font-size:12px;font-weight:700;color:#8EC5FF;margin-top:4px}
+.wx .w{font-size:11px;color:var(--faint);margin-top:6px;line-height:1.3}
+.wx .w b{display:block;color:var(--text);font-size:12px}
+.gasn{font-weight:600}
+.gasd{font-size:12px;color:var(--muted)}
+.gasa{display:flex;gap:6px;flex-wrap:wrap;justify-content:flex-end}
+.gasa a{font-size:12px;font-weight:600;padding:5px 10px;border:1px solid var(--line2);border-radius:999px;color:var(--text);text-decoration:none;white-space:nowrap}
 .eta{font-size:15px;font-weight:600;color:var(--text);margin-top:6px}
 .eta:empty{display:none}
 .stamp{font-size:12px;color:var(--faint);margin-top:10px}
@@ -221,6 +233,19 @@ h1{font-size:38px;font-weight:800;letter-spacing:-.03em;line-height:1.1;margin:1
       <ol class="steps" id="steps"></ol>
       <div class="links" id="dirLinks"></div>
     </div>
+  </div>
+
+  <div class="panel" id="wxPanel">
+    <div class="eyebrow">Weather on the drive</div>
+    <div class="wxhead" id="wxHead">Checking the forecast...</div>
+    <div class="wxgrid" id="wxGrid"></div>
+    <div class="rows" id="wxAlerts"></div>
+    <div class="stamp" id="wxStamp"></div>
+  </div>
+
+  <div class="panel" id="gasPanel">
+    <div class="eyebrow">Gas on the way</div>
+    <div class="rows" id="gasRows"><div class="row"><div class="d">Finding stations...</div></div></div>
   </div>
 
   <div class="panel" id="incPanel">
@@ -813,6 +838,8 @@ function renderRoutes(best){
   lastBest = best;
   renderSteps();
   renderEta();
+  updateWeather().catch(() => {});
+  updateGas().catch(() => {});
   return advice;
 }
 
@@ -908,6 +935,7 @@ function buildSummary(){
       parts.push("No wrecks or closures reported on I-12.");
     }
   }
+  if (lastWx && lastWx.head) parts.push("Weather: " + lastWx.head.replace(/\u00b0/g, " degrees") + ".");
   parts.push("Check the Waze map for police reports.");
   const e = etaInfo();
   if (e) parts.push("If you leave now, it will take about " + e.mins + " min on " + e.name + ", and you'll arrive around " + e.arrive + ".");
@@ -1005,6 +1033,150 @@ async function listen(forceNew){
 $("listenBtn").onclick = () => listen(false);
 $("newSum").onclick = e => { e.preventDefault(); listen(true); };
 $("stopBtn").onclick = () => { if (player) player.pause(); if ("speechSynthesis" in window) speechSynthesis.cancel(); $("stopBtn").hidden = true; };
+
+let wxCache = { key: "", at: 0 }, gasCache = { key: "", at: 0 };
+
+function routeLine(){
+  const b = lastBest;
+  if (b && !b.error) {
+    const name = b[road] ? road : Object.keys(b).reduce((x, y) => b[y].mins < b[x].mins ? y : x, Object.keys(b)[0]);
+    if (name && b[name] && b[name].line && b[name].line.length > 1) return { line: b[name].line, mins: b[name].mins, name };
+  }
+  return null;
+}
+
+function pickAlong(line, fracs){
+  return fracs.map(f => { const i = Math.min(line.length - 1, Math.round(f * (line.length - 1))); return { lat: line[i].latitude, lon: line[i].longitude, f }; });
+}
+
+async function nwsPoint(lat, lon){
+  const k = "wxpt:" + lat.toFixed(2) + "," + lon.toFixed(2);
+  const saved = memGet(k);
+  if (saved) { try { return JSON.parse(saved); } catch (e) {} }
+  const res = await fetch("https://api.weather.gov/points/" + lat.toFixed(4) + "," + lon.toFixed(4), { headers: { Accept: "application/geo+json" } });
+  if (!res.ok) throw new Error("NWS " + res.status);
+  const j = await res.json();
+  const pr = j.properties || {};
+  const rl = (pr.relativeLocation && pr.relativeLocation.properties) || {};
+  const out = { hourly: pr.forecastHourly, city: rl.city || "" };
+  memSet(k, JSON.stringify(out));
+  return out;
+}
+
+async function updateWeather(){
+  const rl = routeLine();
+  const key = (rl ? rl.name : "x") + ":" + dir + ":" + destKey();
+  if (wxCache.key === key && Date.now() - wxCache.at < 15 * 60000) return;
+  wxCache = { key, at: Date.now() };
+  let pts;
+  if (rl) pts = pickAlong(rl.line, [0, 0.5, 1]);
+  else {
+    const a = await getHome().catch(() => null), b2 = await getTarget().catch(() => null);
+    if (!a || !b2) return;
+    const from = dir === "in" ? a : b2, to = dir === "in" ? b2 : a;
+    pts = [{ lat: from.lat, lon: from.lon, f: 0 }, { lat: (from.lat + to.lat) / 2, lon: (from.lon + to.lon) / 2, f: 0.5 }, { lat: to.lat, lon: to.lon, f: 1 }];
+  }
+  const mins = rl ? rl.mins : 40;
+  const labels = ["Leaving", "Halfway", "Arriving"];
+  try {
+    const out = await Promise.all(pts.map(async (p, i) => {
+      const np = await nwsPoint(p.lat, p.lon);
+      const when = Date.now() + p.f * mins * 60000;
+      let per = null;
+      try {
+        const r = await fetch(np.hourly, { headers: { Accept: "application/geo+json" } });
+        const j = await r.json();
+        const ps = (j.properties && j.properties.periods) || [];
+        per = ps.find(x => new Date(x.startTime).getTime() <= when && new Date(x.endTime).getTime() > when) || ps[0] || null;
+      } catch (e) {}
+      let alerts = [];
+      try {
+        const r = await fetch("https://api.weather.gov/alerts/active?point=" + p.lat.toFixed(4) + "," + p.lon.toFixed(4), { headers: { Accept: "application/geo+json" } });
+        const j = await r.json();
+        alerts = (j.features || []).map(f => f.properties || {}).map(a => ({ event: a.event || "Alert", headline: a.headline || "", ends: a.ends || a.expires || "" }));
+      } catch (e) {}
+      return { label: labels[i], city: np.city, when, per, alerts };
+    }));
+    renderWeather(out);
+  } catch (e) {
+    $("wxHead").textContent = "Couldn't load the forecast right now.";
+  }
+}
+
+function renderWeather(out){
+  const grid = $("wxGrid"); grid.innerHTML = "";
+  out.forEach(o => {
+    const d = document.createElement("div"); d.className = "wx";
+    const t = document.createElement("div"); t.className = "t"; t.textContent = o.per ? Math.round(o.per.temperature) + "°" : "--";
+    const c = document.createElement("div"); c.className = "c"; c.textContent = o.per ? o.per.shortForecast : "No forecast";
+    const r = document.createElement("div"); r.className = "r";
+    const pop = o.per && o.per.probabilityOfPrecipitation && o.per.probabilityOfPrecipitation.value;
+    r.textContent = pop != null ? pop + "% rain" : "";
+    const w = document.createElement("div"); w.className = "w";
+    const wb = document.createElement("b"); wb.textContent = o.label + " " + new Date(o.when).toLocaleTimeString([], { hour: "numeric", minute: "2-digit" });
+    w.append(wb, document.createTextNode(o.city || ""));
+    d.append(t, c, r, w); grid.append(d);
+  });
+  const seen = new Set(), al = [];
+  out.forEach(o => o.alerts.forEach(a => { if (!seen.has(a.event)) { seen.add(a.event); al.push(a); } }));
+  const box = $("wxAlerts"); box.innerHTML = "";
+  al.forEach(a => {
+    const row = document.createElement("div"); row.className = "row";
+    const l = document.createElement("div");
+    const n = document.createElement("div"); n.className = "n";
+    const pill = document.createElement("span"); pill.className = "pill p-wreck"; pill.textContent = "Alert";
+    n.append(pill, document.createTextNode(a.event)); l.append(n);
+    const r = document.createElement("div"); r.className = "d";
+    r.textContent = a.ends ? "until " + new Date(a.ends).toLocaleString([], { weekday: "short", hour: "numeric", minute: "2-digit" }) : "";
+    row.append(l, r); box.append(row);
+  });
+  $("wxPanel").classList.toggle("alert", al.length > 0);
+  const rainy = out.filter(o => o.per && o.per.probabilityOfPrecipitation && o.per.probabilityOfPrecipitation.value >= 40);
+  $("wxHead").textContent = al.length ? al[0].event + " on your route" : rainy.length ? "Rain likely on the way, " + Math.max(...rainy.map(o => o.per.probabilityOfPrecipitation.value)) + "% chance" : out[1] && out[1].per ? "Looks fine for the drive, " + Math.round(out[1].per.temperature) + "° and " + out[1].per.shortForecast.toLowerCase() : "Forecast for the drive";
+  $("wxStamp").textContent = "National Weather Service · checked " + clock(Date.now()) + " · rechecked every 15 min";
+  lastWx = { head: $("wxHead").textContent, alerts: al };
+}
+let lastWx = null;
+
+async function updateGas(){
+  const rl = routeLine();
+  if (!rl) return;
+  const key = rl.name + ":" + dir + ":" + destKey();
+  if (gasCache.key === key && Date.now() - gasCache.at < 60 * 60000) return;
+  gasCache = { key, at: Date.now() };
+  const pts = pickAlong(rl.line, [0.1, 0.5, 0.9]);
+  try {
+    const lists = await Promise.all(pts.map(async p => {
+      const url = "https://api.tomtom.com/search/2/categorySearch/gas%20station.json?categorySet=7311&limit=3&radius=2500&lat=" + p.lat.toFixed(5) + "&lon=" + p.lon.toFixed(5) + "&key=" + encodeURIComponent(TOMTOM_KEY);
+      const r = await fetch(url); const j = await r.json();
+      return (j.results || []).map(x => ({ id: x.id, name: (x.poi && x.poi.name) || "Gas station", brand: (x.poi && x.poi.brands && x.poi.brands[0] && x.poi.brands[0].name) || "", addr: (x.address && x.address.freeformAddress) || "", town: (x.address && (x.address.municipality || x.address.municipalitySubdivision)) || "", zip: (x.address && x.address.postalCode) || "", dist: x.dist || 0, lat: x.position.lat, lon: x.position.lon, f: p.f }));
+    }));
+    const seen = new Set(), all = [];
+    lists.forEach(l => l.slice(0, 2).forEach(g => { if (!seen.has(g.id)) { seen.add(g.id); all.push(g); } }));
+    renderGas(all);
+  } catch (e) {
+    $("gasRows").innerHTML = '<div class="row"><div class="d">Couldn’t find stations right now.</div></div>';
+  }
+}
+
+function renderGas(list){
+  const box = $("gasRows"); box.innerHTML = "";
+  if (!list.length) { box.innerHTML = '<div class="row"><div class="d">No stations found near your route.</div></div>'; return; }
+  list.forEach(g => {
+    const row = document.createElement("div"); row.className = "row";
+    const l = document.createElement("div");
+    const n = document.createElement("div"); n.className = "gasn"; n.textContent = g.brand && g.name.indexOf(g.brand) < 0 ? g.brand + " · " + g.name : g.name;
+    const d = document.createElement("div"); d.className = "gasd";
+    d.textContent = (g.f < 0.3 ? "Near the start" : g.f > 0.7 ? "Near the end" : "Halfway") + (g.town ? ", " + g.town : "") + (g.dist ? " · " + (g.dist / 1609.34).toFixed(1) + " mi off route" : "");
+    l.append(n, d);
+    const a = document.createElement("div"); a.className = "gasa";
+    const go = document.createElement("a"); go.target = "_blank"; go.rel = "noopener"; go.textContent = "Go";
+    go.href = "https://www.google.com/maps/dir/?api=1&destination=" + g.lat + "," + g.lon + "&travelmode=driving";
+    const pr = document.createElement("a"); pr.target = "_blank"; pr.rel = "noopener"; pr.textContent = "Prices";
+    pr.href = "https://www.gasbuddy.com/home?search=" + encodeURIComponent(g.zip || g.town || g.addr) + "&fuel=1";
+    a.append(go, pr); row.append(l, a); box.append(row);
+  });
+}
 
 let loadSeq = 0;
 async function load(){
