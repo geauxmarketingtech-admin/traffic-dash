@@ -1111,14 +1111,14 @@ function buildSummary(){
   parts.push($("greet").textContent);
   parts.push($("headline").textContent + ".");
   const pick = $("routePick").textContent;
-  if (pick && !/Checking|Couldn't/.test(pick)) parts.push(pick);
+  if (pick && !/Checking|Couldn't/.test(pick)) parts.push(pick.replace(/, about \d+ min faster than/, ". It's faster than").replace(/, \d+ min\./, "."));
   if (lastInc && lastInc.list) {
     const on12 = lastInc.list.filter(i => i.on12 && i.cat !== 6);
     if (on12.length && $("headline").textContent.indexOf(on12[0].label) === 0) {
       if (on12.length > 1) parts.push("And " + (on12.length - 1) + " more report" + (on12.length > 2 ? "s" : "") + " on I-12.");
     } else if (on12.length) {
       const i = on12[0];
-      parts.push(i.label + " reported on I-12" + (i.from ? " near " + i.from : "") + (i.delay ? ", adding about " + i.delay + " min" : "") + ".");
+      parts.push(i.label + " reported on I-12" + (i.from ? " near " + i.from : "") + ".");
       if (on12.length > 1) parts.push("And " + (on12.length - 1) + " more report" + (on12.length > 2 ? "s" : "") + " on I-12.");
     } else {
       parts.push("No wrecks or closures reported on I-12.");
@@ -1126,8 +1126,6 @@ function buildSummary(){
   }
   if (lastChips && lastChips.length) lastChips.forEach(c => { if (/active now|construction/.test(c)) parts.push(c.replace(/:.*$/, "") + "."); });
   if (lastWx && lastWx.head) parts.push("Weather: " + lastWx.head.replace(/\u00b0/g, " degrees") + ".");
-  const e = etaInfo();
-  if (e) parts.push("If you leave now, it will take about " + e.mins + " min on " + e.name + ", and you'll arrive around " + e.arrive + ".");
   parts.push("Drive safe.");
   return speakable(parts.join(" "));
 }
@@ -1182,7 +1180,7 @@ async function listen(forceNew){
   unlockAudio();
   const btn = $("listenBtn");
   const now = Date.now();
-  let cached = memSummary || await idbGet("summary");
+  let cached = memSummary || await idbGet("summary2");
   const fresh = cached && (now - cached.time) < CACHE_MIN * 60000;
   if (fresh && !forceNew) {
     playBlob(cached.blob);
@@ -1206,7 +1204,7 @@ async function listen(forceNew){
     if (!res.ok) throw new Error("HTTP " + res.status);
     const blob = await res.blob();
     memSummary = { blob, text, time: now, dir };
-    idbSet("summary", memSummary);
+    idbSet("summary2", memSummary);
     playBlob(blob);
     $("listenNote").textContent = "New summary made at " + stamp(now) + ". Tapping Brooklyn voice again before " + stamp(now + CACHE_MIN * 60000) + " replays it for free.";
   } catch (e) {
