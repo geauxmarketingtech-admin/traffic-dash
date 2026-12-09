@@ -383,6 +383,7 @@ const POINTS = [
 
 let dir = new Date().getHours() < 11 ? "in" : "home";
 let lowStreak = {};
+let avgSpeeds = {};
 let road = "I-12";
 const altPts = {};
 let timer = null;
@@ -507,6 +508,8 @@ function render(results, pts){
   });
   const mins = Math.round(delay / 60);
   if (closedAt || mins >= 10) alert = true;
+  const okSp = results.filter(r => !r.error && !r.closed && r.speed > 0).map(r => r.speed);
+  if (okSp.length) avgSpeeds[road + ":" + dir] = { mph: Math.round(okSp.reduce((x, y) => x + y, 0) / okSp.length), at: Date.now() };
   const w = worst >= 0 ? results[worst] : null;
 
   $("strip").innerHTML = "";
@@ -1142,6 +1145,8 @@ function buildSummary(withTimes){
     }
   }
   if (lastChips && lastChips.length) lastChips.forEach(c => { if (/active now|construction/.test(c)) parts.push(c.replace(/:.*$/, "") + "."); });
+  const avg = avgSpeeds["I-12:" + dir];
+  if (avg && Date.now() - avg.at < 20 * 60000) parts.push("Average speed on I-12 is about " + avg.mph + " miles per hour.");
   if (lastWx && lastWx.head) parts.push("Weather: " + lastWx.head.replace(/\u00b0/g, " degrees") + ".");
   if (withTimes) {
     const e = etaInfo();
