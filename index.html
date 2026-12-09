@@ -1106,19 +1106,19 @@ function speakable(t){
     .replace(/\s+/g, " ").trim();
 }
 
-function buildSummary(){
+function buildSummary(withTimes){
   const parts = [];
   parts.push($("greet").textContent);
   parts.push($("headline").textContent + ".");
   const pick = $("routePick").textContent;
-  if (pick && !/Checking|Couldn't/.test(pick)) parts.push(pick.replace(/, about \d+ min faster than/, ". It's faster than").replace(/, \d+ min\./, "."));
+  if (pick && !/Checking|Couldn't/.test(pick)) parts.push(withTimes ? pick : pick.replace(/, about \d+ min faster than/, ". It's faster than").replace(/, \d+ min\./, "."));
   if (lastInc && lastInc.list) {
     const on12 = lastInc.list.filter(i => i.on12 && i.cat !== 6);
     if (on12.length && $("headline").textContent.indexOf(on12[0].label) === 0) {
       if (on12.length > 1) parts.push("And " + (on12.length - 1) + " more report" + (on12.length > 2 ? "s" : "") + " on I-12.");
     } else if (on12.length) {
       const i = on12[0];
-      parts.push(i.label + " reported on I-12" + (i.from ? " near " + i.from : "") + ".");
+      parts.push(i.label + " reported on I-12" + (i.from ? " near " + i.from : "") + (withTimes && i.delay ? ", adding about " + i.delay + " min" : "") + ".");
       if (on12.length > 1) parts.push("And " + (on12.length - 1) + " more report" + (on12.length > 2 ? "s" : "") + " on I-12.");
     } else {
       parts.push("No wrecks or closures reported on I-12.");
@@ -1126,6 +1126,10 @@ function buildSummary(){
   }
   if (lastChips && lastChips.length) lastChips.forEach(c => { if (/active now|construction/.test(c)) parts.push(c.replace(/:.*$/, "") + "."); });
   if (lastWx && lastWx.head) parts.push("Weather: " + lastWx.head.replace(/\u00b0/g, " degrees") + ".");
+  if (withTimes) {
+    const e = etaInfo();
+    if (e) parts.push("If you leave now, it will take about " + e.mins + " min on " + e.name + ", and you'll arrive around " + e.arrive + ".");
+  }
   parts.push("Drive safe.");
   return speakable(parts.join(" "));
 }
@@ -1216,7 +1220,7 @@ async function listen(forceNew){
 }
 
 $("listenBtn").onclick = () => listen(false);
-$("deviceBtn").onclick = () => { unlockAudio(); if (player) try { player.pause(); } catch (e) {} $("listenNote").textContent = ""; if (!speakFree(buildSummary())) $("listenNote").textContent = "This device has no built-in voice."; };
+$("deviceBtn").onclick = () => { unlockAudio(); if (player) try { player.pause(); } catch (e) {} $("listenNote").textContent = ""; if (!speakFree(buildSummary(true))) $("listenNote").textContent = "This device has no built-in voice."; };
 $("stopBtn").onclick = () => { if (player) player.pause(); if ("speechSynthesis" in window) speechSynthesis.cancel(); $("stopBtn").hidden = true; };
 
 let wxCache = { key: "", at: 0 }, gasCache = { key: "", at: 0 };
