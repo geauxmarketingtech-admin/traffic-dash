@@ -1200,7 +1200,7 @@ function renderGas(list){
     d.textContent = (g.f < 0.3 ? "Near the start" : g.f > 0.7 ? "Near the end" : "Halfway") + (g.town ? ", " + g.town : "") + (g.dist ? " · " + (g.dist / 1609.34).toFixed(1) + " mi off route" : "");
     l.append(n, d);
     const a = document.createElement("div"); a.className = "gasa";
-    const go = document.createElement("a"); go.target = "_blank"; go.rel = "noopener"; go.textContent = "Go";
+    const go = document.createElement("a"); go.target = "_blank"; go.rel = "noopener"; go.textContent = "Directions";
     go.href = "https://www.google.com/maps/dir/?api=1&destination=" + g.lat + "," + g.lon + "&travelmode=driving";
     const pr = document.createElement("a"); pr.target = "_blank"; pr.rel = "noopener"; pr.textContent = "Prices";
     pr.href = "https://www.gasbuddy.com/home?search=" + encodeURIComponent(g.zip || g.town || g.addr) + "&fuel=1";
