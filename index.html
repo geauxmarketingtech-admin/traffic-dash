@@ -51,6 +51,7 @@ h1{font-size:38px;font-weight:800;letter-spacing:-.03em;line-height:1.1;margin:1
 .cell .v{font-size:24px;font-weight:800;letter-spacing:-.02em;color:var(--text)}
 .cell .lbl{font-size:11px;color:var(--muted);margin-top:8px;line-height:1.3;padding:0 4px}
 .cell .lbl b{display:block;color:var(--text);font-weight:700}
+.cell .lbl .tw{display:block;font-size:10px;color:var(--faint);margin-top:2px;overflow-wrap:anywhere}
 .cell .u{font-size:10px;font-weight:600;letter-spacing:.1em;text-transform:uppercase;color:var(--muted)}
 .cell.worst{border-color:rgba(255,92,108,.6);box-shadow:0 0 0 1px rgba(255,92,108,.4),0 0 24px rgba(255,92,108,.25)}
 .b-green{color:var(--green);background:linear-gradient(180deg,rgba(91,227,160,.10),rgba(91,227,160,.02))}
@@ -354,7 +355,7 @@ async function fetchAt(lat, lon){
 }
 
 function tag(p){ return p.exit ? "Exit " + p.exit : "Mile " + p.mile; }
-function short(p){ return p.name.replace(/ \(.*\)/, ""); }
+function short(p){ return p.alt ? (p.town ? p.road + ", " + p.town : p.road) : p.name.replace(/ \(.*\)/, ""); }
 function ratio(r){ return r.normal ? r.speed / r.normal : 1; }
 function isLow(r){ return exitMode() ? r.speed < ALERT_MPH : ratio(r) < 0.4; }
 function isSlow(r){ return exitMode() ? r.speed < 35 : ratio(r) < 0.6; }
@@ -391,7 +392,8 @@ function render(results, pts){
     u.textContent = r.error ? "no data" : r.closed ? "closed" : "mph";
     const lb = document.createElement("div"); lb.className = "lbl";
     const lbB = document.createElement("b"); lbB.textContent = tag(pts[i]);
-    lb.append(lbB, document.createTextNode(short(pts[i])));
+    lb.append(lbB, document.createTextNode(pts[i].alt ? pts[i].road : short(pts[i])));
+    if (pts[i].alt && pts[i].town) { const tw = document.createElement("span"); tw.className = "tw"; tw.textContent = pts[i].town; lb.append(tw); }
     cell.append(v, u, lb);
     $("strip").append(cell);
     const nm = document.createElement("div");
@@ -636,36 +638,48 @@ function samplePoints(line, count){
     const target = total * (0.08 + 0.84 * k / (count - 1));
     let i = cum.findIndex(c => c >= target);
     if (i < 0) i = cum.length - 1;
-    out.push({ lat: line[i].latitude, lon: line[i].longitude, mile: Math.round(cum[i]) });
+    out.push({ lat: line[i].latitude, lon: line[i].longitude, mile: Math.round(cum[i]), off: cum[i] * 1609.34 });
   }
   return out;
 }
 
-async function placeName(lat, lon){
-  const k = "i12x:" + lat.toFixed(4) + "," + lon.toFixed(4);
+function prettyRoad(r){
+  const m = String(r || "").toUpperCase().replace(/\s+/g, "").match(/^(I|US|LA|SR)-?(\d{1,3})/);
+  if (!m) return String(r || "").trim();
+  return m[1] === "I" ? "I-" + m[2] : m[1] + " " + m[2];
+}
+
+function roadAt(steps, off){
+  let road = "", street = "";
+  for (const st of steps || []) {
+    if (st.off > off + 1) break;
+    if (st.road) road = st.road;
+    if (st.street) street = st.street;
+  }
+  return road || street;
+}
+
+async function placeInfo(lat, lon){
+  const k = "i12y:" + lat.toFixed(4) + "," + lon.toFixed(4);
   const saved = memGet(k);
-  if (saved) return saved;
+  if (saved) { try { return JSON.parse(saved); } catch (e) {} }
   const ll = lat.toFixed(5) + "," + lon.toFixed(5);
-  let cross = "", town = "", street = "";
+  const out = { cross: "", town: "", street: "" };
   try {
     const res = await fetch("https://api.tomtom.com/search/2/reverseGeocode/crossStreet/" + ll + ".json?limit=1&key=" + encodeURIComponent(TOMTOM_KEY));
     const j = await res.json();
     const a = (j.addresses && j.addresses[0] && j.addresses[0].address) || {};
-    cross = a.streetName || ""; town = a.municipalitySubdivision || a.municipality || "";
+    out.cross = a.streetName || ""; out.town = a.municipalitySubdivision || a.municipality || "";
   } catch (e) {}
-  if (!cross) {
-    try {
-      const res = await fetch("https://api.tomtom.com/search/2/reverseGeocode/" + ll + ".json?key=" + encodeURIComponent(TOMTOM_KEY));
-      const j = await res.json();
-      const a = (j.addresses && j.addresses[0] && j.addresses[0].address) || {};
-      street = (a.routeNumbers && a.routeNumbers[0]) || a.streetName || "";
-      town = town || a.municipalitySubdivision || a.municipality || "";
-    } catch (e) {}
-  }
-  const main = cross || street || "Along route";
-  const name = town ? main + " (" + town + ")" : main;
-  if (main !== "Along route") memSet(k, name);
-  return name;
+  try {
+    const res = await fetch("https://api.tomtom.com/search/2/reverseGeocode/" + ll + ".json?returnRoadUse=true&key=" + encodeURIComponent(TOMTOM_KEY));
+    const j = await res.json();
+    const a = (j.addresses && j.addresses[0] && j.addresses[0].address) || {};
+    out.street = prettyRoad((a.routeNumbers && a.routeNumbers[0]) || a.streetName || a.street || "");
+    out.town = out.town || a.municipalitySubdivision || a.municipality || a.countrySecondarySubdivision || "";
+  } catch (e) {}
+  if (out.cross || out.street || out.town) memSet(k, JSON.stringify(out));
+  return out;
 }
 
 async function getAltPoints(name, routes){
@@ -674,8 +688,18 @@ async function getAltPoints(name, routes){
   const r = routes && routes[name];
   if (!r || !r.line || r.line.length < 2) return null;
   const pts = samplePoints(r.line, 8);
-  const names = await Promise.all(pts.map(p => placeName(p.lat, p.lon)));
-  pts.forEach((p, i) => { p.name = names[i]; p.alt = true; });
+  const info = await Promise.all(pts.map(p => placeInfo(p.lat, p.lon)));
+  pts.forEach((p, i) => {
+    const pi = info[i];
+    const road = roadAt(r.steps, p.off) || pi.street || "";
+    let detail = pi.town || "";
+    if (pi.cross && pi.cross.indexOf("&") > 0) detail = pi.cross.replace(/^\s*/, "");
+    const main = road || pi.cross || pi.town || ("Mile " + p.mile);
+    if (detail === main) detail = pi.town && pi.town !== main ? pi.town : "";
+    p.road = main; p.town = detail;
+    p.name = detail ? main + " (" + detail + ")" : main;
+    p.alt = true;
+  });
   altPts[ck] = pts;
   return pts;
 }
@@ -742,7 +766,7 @@ async function fetchRoutes(){
     const sm = r.summary;
     const mins = Math.round(sm.travelTimeInSeconds / 60);
     if (!best[name] || mins < best[name].mins) {
-      best[name] = { name, mins, delay: Math.round((sm.trafficDelayInSeconds || 0) / 60), miles: Math.round(sm.lengthInMeters / 160.934) / 10, line: flatPoints(r), steps: ((r.guidance && r.guidance.instructions) || []).map(x => ({ msg: x.message || "", off: x.routeOffsetInMeters || 0, type: x.instructionType || "", man: x.maneuver || "" })) };
+      best[name] = { name, mins, delay: Math.round((sm.trafficDelayInSeconds || 0) / 60), miles: Math.round(sm.lengthInMeters / 160.934) / 10, line: flatPoints(r), steps: ((r.guidance && r.guidance.instructions) || []).map(x => ({ msg: x.message || "", off: x.routeOffsetInMeters || 0, type: x.instructionType || "", man: x.maneuver || "", road: prettyRoad((x.roadNumbers && x.roadNumbers[0]) || ""), street: x.street || "" })) };
     }
   });
   return best;
@@ -982,7 +1006,9 @@ $("listenBtn").onclick = () => listen(false);
 $("newSum").onclick = e => { e.preventDefault(); listen(true); };
 $("stopBtn").onclick = () => { if (player) player.pause(); if ("speechSynthesis" in window) speechSynthesis.cancel(); $("stopBtn").hidden = true; };
 
+let loadSeq = 0;
 async function load(){
+  const seq = ++loadSeq;
   if (!TOMTOM_KEY) {
     $("headline").textContent = "Add your TomTom key";
     $("subline").textContent = "Use make-config.html to put your encrypted keys in this page.";
@@ -1010,6 +1036,7 @@ async function load(){
     else { $("err").textContent = "Couldn't map a route to " + destName() + " right now."; }
   }
   const [results, inc, r2] = await Promise.all([Promise.all(pts.map(fetchPoint)), fetchIncidents(), routes ? Promise.resolve(routes) : routesP]);
+  if (seq !== loadSeq) return;
   routes = r2;
   if (routes && !routes.error) { if (needRoutes || !routeTime[rkey]) routeTime[rkey] = Date.now(); routeCache[rkey] = routes; }
   const t = Date.now();
