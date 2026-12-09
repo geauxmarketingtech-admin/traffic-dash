@@ -88,6 +88,17 @@ h1{font-size:38px;font-weight:800;letter-spacing:-.03em;line-height:1.1;margin:1
 .lb .l{font-size:20px;font-weight:800;letter-spacing:-.02em;margin-top:2px}
 .lb .m{font-size:11px;color:var(--faint);margin-top:2px}
 .lb.late .l{color:var(--faint);font-size:15px}
+.crash{position:sticky;top:0;z-index:20;padding:10px 12px 0;animation:rise .3s ease both}
+.crashin{max-width:920px;margin:0 auto;display:flex;justify-content:space-between;align-items:center;gap:12px;background:linear-gradient(135deg,#C9283B,#FF5C6C);color:#fff;border-radius:16px;padding:14px 16px;box-shadow:0 12px 30px rgba(255,60,80,.35)}
+.crasht{font-size:17px;font-weight:800;letter-spacing:-.01em}
+.crashd{font-size:13px;opacity:.92;margin-top:2px}
+.crashx{background:rgba(255,255,255,.18);border:0;color:#fff;font-size:22px;line-height:1;width:40px;height:40px;border-radius:12px;cursor:pointer;flex:none}
+.chips{display:flex;gap:8px;flex-wrap:wrap;margin-top:14px}
+.chips:empty{display:none}
+.chip{display:inline-flex;align-items:center;gap:6px;font-size:12px;font-weight:600;padding:6px 11px;border-radius:999px;border:1px solid var(--line2);background:rgba(255,255,255,.04)}
+.chip.cw{color:#FFC98A;border-color:rgba(255,169,77,.45);background:rgba(255,169,77,.10)}
+.chip.sz{color:#FFE27A;border-color:rgba(247,207,92,.45);background:rgba(247,207,92,.10)}
+.chip.szon{color:#140A05;background:#F7CF5C;border-color:#F7CF5C}
 .eta{font-size:15px;font-weight:600;color:var(--text);margin-top:6px}
 .eta:empty{display:none}
 .stamp{font-size:12px;color:var(--faint);margin-top:10px}
@@ -179,6 +190,12 @@ h1{font-size:38px;font-weight:800;letter-spacing:-.03em;line-height:1.1;margin:1
     <div class="err" id="lockErr"></div>
   </form>
 </div>
+<div class="crash" id="crash" hidden role="alert">
+  <div class="crashin">
+    <div><div class="crasht" id="crashT">Wreck on I-12</div><div class="crashd" id="crashD"></div></div>
+    <button class="crashx" id="crashX" type="button" aria-label="Dismiss alert">×</button>
+  </div>
+</div>
 <div class="wrap">
   <div class="top">
     <div class="brand"><span class="live"><i></i>LIVE</span><span class="eyebrow" id="eyebrow">Derrick's commute</span></div>
@@ -233,6 +250,7 @@ h1{font-size:38px;font-weight:800;letter-spacing:-.03em;line-height:1.1;margin:1
       <span><i style="background:#FF5C6C"></i>Under 25</span>
       <span><i style="background:#3A3F4B"></i>Closed or no data</span>
     </div>
+    <div class="chips" id="chips"></div>
     <div class="stamp" id="spStamp"></div>
     <div class="err" id="err"></div>
   </div>
@@ -515,7 +533,7 @@ function render(results, pts){
 }
 
 const BBOX = "-90.50,30.39,-90.03,30.50";
-const INC_FIELDS = "{incidents{type,geometry{type,coordinates},properties{iconCategory,magnitudeOfDelay,events{description,code},startTime,from,to,length,delay,roadNumbers}}}";
+const INC_FIELDS = "{incidents{type,geometry{type,coordinates},properties{id,iconCategory,magnitudeOfDelay,events{description,code},startTime,from,to,length,delay,roadNumbers}}}";
 const CATS = {1:["Wreck","p-wreck",1],8:["Road closed","p-closed",2],7:["Lane closed","p-lane",3],14:["Stalled vehicle","p-lane",4],11:["Flooding","p-other",5],3:["Hazard","p-other",6],2:["Fog","p-other",7],5:["Ice","p-other",7],9:["Road work","p-other",8],6:["Slowdown","p-other",9]};
 const WATCH = ["I-12","I-55","US-190","US-51","LA-59","LA-21","LA-445"];
 
@@ -531,6 +549,7 @@ async function fetchIncidents(){
       const roads = p.roadNumbers || [];
       const cat = CATS[p.iconCategory] || ["Incident","p-other",10];
       return {
+        id: p.id || ((p.from || "") + "|" + (p.to || "") + "|" + p.iconCategory),
         label: cat[0], cls: cat[1], rank: cat[2],
         on12: roads.some(r => r.replace(/[\s-]/g,"").toUpperCase() === "I12"),
         watched: roads.some(r => { const n = r.replace(/[\s-]/g,"").toUpperCase(); return WATCH.some(w => n === w.replace("-","")); }),
@@ -581,6 +600,74 @@ function renderIncidents(inc){
     add(left, right);
   });
 }
+
+function incOnRoute(i){
+  if (!dest && road === "I-12") return i.on12;
+  const k = String(road || "").replace(/[\s-]/g, "").toUpperCase();
+  return String(i.roads || "").split(",").some(r => r.replace(/[\s-]/g, "").toUpperCase() === k);
+}
+const dismissed = new Set((() => { try { return JSON.parse(sessionStorage.getItem("crashDismissed") || "[]"); } catch (e) { return []; } })());
+function crashAlert(inc){
+  if (inc.error || !inc.list) return;
+  const hits = inc.list.filter(i => (i.cat === 1 || i.cat === 8 || i.cat === 14) && incOnRoute(i) && !dismissed.has(i.id));
+  const box = $("crash");
+  if (!hits.length) { box.hidden = true; return; }
+  const h = hits[0];
+  const wasHidden = box.hidden;
+  $("crashT").textContent = (h.cat === 8 ? "Road closed" : h.cat === 14 ? "Stalled vehicle" : "Wreck") + " on " + (h.roads || "your route") + (h.from ? " near " + h.from : "");
+  $("crashD").textContent = [h.delay ? "About " + h.delay + " min delay" : "", h.start ? "reported " + h.start.toLocaleTimeString([], { hour: "numeric", minute: "2-digit" }) : "", hits.length > 1 ? "+" + (hits.length - 1) + " more" : ""].filter(Boolean).join(" · ");
+  box.hidden = false;
+  box.dataset.ids = JSON.stringify(hits.map(x => x.id));
+  if (wasHidden) { try { navigator.vibrate && navigator.vibrate([180, 80, 180]); } catch (e) {} }
+}
+function constructionChips(inc){
+  const chips = [];
+  if (inc && inc.list) {
+    const cw = inc.list.filter(i => (i.cat === 9 || i.cat === 7) && incOnRoute(i));
+    if (cw.length) chips.push({ cls: "cw", text: "⚠ " + cw.length + " construction / lane closure" + (cw.length > 1 ? "s" : "") + " on your route" });
+  }
+  return chips;
+}
+
+let schoolCache = { key: "", list: [] };
+function schoolZoneActive(d){
+  d = d || new Date();
+  const day = d.getDay(); if (day === 0 || day === 6) return false;
+  const m = d.getHours() * 60 + d.getMinutes();
+  return (m >= 6 * 60 + 45 && m <= 8 * 60 + 30) || (m >= 14 * 60 + 30 && m <= 16 * 60 + 15);
+}
+async function updateSchools(){
+  const rl = routeLine();
+  if (!rl || (!dest && road === "I-12")) { schoolCache = { key: "", list: [] }; return []; }
+  const key = rl.name + ":" + dir + ":" + destKey();
+  if (schoolCache.key === key) return schoolCache.list;
+  schoolCache = { key, list: [] };
+  const pts = pickAlong(rl.line, Array.from({ length: 14 }, (_, i) => (i + 0.5) / 14));
+  const found = new Map();
+  await Promise.all(pts.map(async p => {
+    try {
+      const url = "https://api.tomtom.com/search/2/categorySearch/school.json?categorySet=7372&limit=4&radius=250&lat=" + p.lat.toFixed(5) + "&lon=" + p.lon.toFixed(5) + "&key=" + encodeURIComponent(TOMTOM_KEY);
+      const r = await fetch(url); const j = await r.json();
+      (j.results || []).forEach(x => { if (!found.has(x.id)) found.set(x.id, { name: (x.poi && x.poi.name) || "School", town: (x.address && x.address.municipality) || "", f: p.f }); });
+    } catch (e) {}
+  }));
+  schoolCache.list = [...found.values()].sort((a, b) => a.f - b.f);
+  return schoolCache.list;
+}
+function schoolChips(list){
+  if (!list.length) return [];
+  const on = schoolZoneActive();
+  const names = list.slice(0, 3).map(x => x.name + (x.town ? " (" + x.town + ")" : "")).join(", ");
+  return [{ cls: on ? "sz szon" : "sz", text: (on ? "School zones likely active now: " : "School zones on this route: ") + list.length + (list.length > 3 ? " incl. " : ", ") + names, title: list.map(x => x.name).join(", ") }];
+}
+async function updateChips(inc){
+  const schools = await updateSchools().catch(() => []);
+  const all = constructionChips(inc).concat(schoolChips(schools));
+  const box = $("chips"); box.innerHTML = "";
+  all.forEach(c => { const sp = document.createElement("span"); sp.className = "chip " + c.cls; sp.textContent = c.text; if (c.title) sp.title = c.title; box.append(sp); });
+  lastChips = all.map(c => c.text.replace(/^⚠ /, ""));
+}
+let lastChips = [];
 
 function applyIncidentAlert(inc){
   if (inc.error || !inc.list) return;
@@ -889,6 +976,8 @@ function renderRoutes(best){
   updateWeather().catch(() => {});
   updateLeaveBy().catch(() => {});
   updateGas().catch(() => {});
+  updateChips(lastInc).catch(() => {});
+  crashAlert(lastInc || {});
   return advice;
 }
 
@@ -984,6 +1073,7 @@ function buildSummary(){
       parts.push("No wrecks or closures reported on I-12.");
     }
   }
+  if (lastChips && lastChips.length) lastChips.forEach(c => { if (/active now|construction/.test(c)) parts.push(c.replace(/:.*$/, "") + "."); });
   if (lastWx && lastWx.head) parts.push("Weather: " + lastWx.head.replace(/\u00b0/g, " degrees") + ".");
   parts.push("Check the Waze map for police reports.");
   const e = etaInfo();
@@ -1383,6 +1473,7 @@ $("destForm").onsubmit = async e => {
 };
 $("destInput").oninput = () => { $("destErr").textContent = ""; };
 renderDest();
+$("crashX").onclick = () => { try { JSON.parse($("crash").dataset.ids || "[]").forEach(id => dismissed.add(id)); sessionStorage.setItem("crashDismissed", JSON.stringify([...dismissed])); } catch (e) {} $("crash").hidden = true; };
 $("trendBtn").onclick = () => { const b = $("trendBox"); b.hidden = !b.hidden; $("trendBtn").textContent = b.hidden ? "Price trend" : "Hide trend"; if (!b.hidden) loadTrend(); };
 document.querySelectorAll("#trendSeg button").forEach(b => { b.onclick = () => { trendRange = Number(b.dataset.r); document.querySelectorAll("#trendSeg button").forEach(x => x.classList.toggle("on", x === b)); drawTrend(); }; });
 document.querySelectorAll("#roadBtns button").forEach(b => { b.onclick = () => { road = b.dataset.road; load(); }; });
