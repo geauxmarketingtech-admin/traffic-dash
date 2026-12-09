@@ -11,7 +11,8 @@
 :root{color-scheme:dark;--bg:#07090D;--panel:rgba(20,24,32,.72);--line:rgba(255,255,255,.07);--line2:rgba(255,255,255,.12);--text:#F4F6FA;--muted:#A3ABB9;--faint:#69718A;--accent:#FF8A5C;--accent2:#FFB36B;--warn:#F2B35E;--green:#5BE3A0;--yellow:#F7CF5C;--orange:#FF9D6E;--red:#FF5C6C}
 *{box-sizing:border-box}
 [hidden]{display:none!important}
-html{background:var(--bg)}
+html{background:var(--bg);-webkit-text-size-adjust:100%;text-size-adjust:100%}
+body{overflow-x:hidden}
 body{margin:0;color:var(--text);font:15px/1.55 Inter,-apple-system,BlinkMacSystemFont,"SF Pro Display","Segoe UI",Roboto,sans-serif;font-variant-numeric:tabular-nums;-webkit-font-smoothing:antialiased;min-height:100vh;
 background:radial-gradient(900px 500px at 15% -10%,rgba(255,138,92,.16),transparent 60%),radial-gradient(800px 500px at 100% 0%,rgba(91,140,255,.12),transparent 60%),var(--bg)}
 .wrap{max-width:920px;margin:0 auto;padding:0 20px 48px}
@@ -22,7 +23,7 @@ background:radial-gradient(900px 500px at 15% -10%,rgba(255,138,92,.16),transpar
 @keyframes pulse{0%{box-shadow:0 0 0 0 rgba(91,227,160,.6)}70%{box-shadow:0 0 0 9px rgba(91,227,160,0)}100%{box-shadow:0 0 0 0 rgba(91,227,160,0)}}
 .eyebrow{font-size:11px;font-weight:600;letter-spacing:.12em;text-transform:uppercase;color:var(--muted)}
 .seg{display:inline-flex;padding:4px;gap:4px;background:rgba(255,255,255,.04);border:1px solid var(--line2);border-radius:14px}
-.seg button{background:transparent;color:var(--muted);border:0;padding:8px 14px;border-radius:10px;font:600 13px Inter,inherit;cursor:pointer;transition:all .2s}
+.seg button{background:transparent;color:var(--muted);border:0;padding:8px 14px;border-radius:10px;font:600 13px Inter,-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,sans-serif;cursor:pointer;transition:all .2s}
 .seg button:hover{color:var(--text)}
 .seg button.on{background:linear-gradient(135deg,var(--accent),var(--accent2));color:#140A05;box-shadow:0 6px 18px rgba(255,138,92,.35)}
 .panel{position:relative;background:var(--panel);border:1px solid var(--line);border-radius:22px;padding:22px 24px;margin-top:16px;backdrop-filter:blur(18px);-webkit-backdrop-filter:blur(18px);box-shadow:inset 0 1px 0 rgba(255,255,255,.05),0 20px 50px rgba(0,0,0,.45);animation:rise .4s ease both}
@@ -34,11 +35,11 @@ background:radial-gradient(900px 500px at 15% -10%,rgba(255,138,92,.16),transpar
 h1{font-size:38px;font-weight:800;letter-spacing:-.03em;line-height:1.1;margin:10px 0 8px}
 .sub{color:var(--muted);margin:0;max-width:62ch}
 .listen{display:flex;gap:10px;align-items:center;flex-wrap:wrap;margin-top:18px}
-.btnp{display:inline-flex;align-items:center;gap:8px;background:linear-gradient(135deg,var(--accent),var(--accent2));color:#140A05;border:0;border-radius:12px;padding:10px 18px;font:700 13px Inter,inherit;cursor:pointer;box-shadow:0 8px 22px rgba(255,138,92,.30);transition:transform .15s,box-shadow .15s}
+.btnp{display:inline-flex;align-items:center;gap:8px;background:linear-gradient(135deg,var(--accent),var(--accent2));color:#140A05;border:0;border-radius:12px;padding:10px 18px;font:700 13px Inter,-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,sans-serif;cursor:pointer;box-shadow:0 8px 22px rgba(255,138,92,.30);transition:transform .15s,box-shadow .15s}
 .btnp::before{content:"";width:0;height:0;border-left:8px solid #140A05;border-top:5px solid transparent;border-bottom:5px solid transparent}
 .btnp:hover{transform:translateY(-1px);box-shadow:0 12px 28px rgba(255,138,92,.4)}
 .btnp:disabled{opacity:.6;cursor:wait;transform:none}
-.btn{background:rgba(255,255,255,.04);border:1px solid var(--line2);color:var(--text);border-radius:12px;padding:8px 14px;font:600 13px Inter,inherit;cursor:pointer;transition:background .15s}
+.btn{background:rgba(255,255,255,.04);border:1px solid var(--line2);color:var(--text);border-radius:12px;padding:8px 14px;font:600 13px Inter,-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,sans-serif;cursor:pointer;transition:background .15s}
 .btn:hover{background:rgba(255,255,255,.09)}
 .lnk{font-size:12px;color:var(--muted);text-decoration:underline;text-decoration-color:rgba(163,171,185,.4);text-underline-offset:3px}
 .lnote{font-size:12px;color:var(--faint);margin-top:8px}
@@ -94,7 +95,7 @@ h1{font-size:38px;font-weight:800;letter-spacing:-.03em;line-height:1.1;margin:1
 .destsub{font-size:12px;color:var(--faint)}
 .destbtns{display:flex;gap:8px}
 .destform{display:flex;gap:8px;margin-top:12px}
-.destform input{flex:1;min-width:0;background:rgba(255,255,255,.05);border:1px solid var(--line2);border-radius:12px;padding:11px 14px;color:var(--text);font:500 14px Inter,inherit;outline:none;transition:border .15s,box-shadow .15s}
+.destform input{flex:1;min-width:0;background:rgba(255,255,255,.05);border:1px solid var(--line2);border-radius:12px;padding:11px 14px;color:var(--text);font:500 16px Inter,-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,sans-serif;outline:none;transition:border .15s,box-shadow .15s}
 .destform input:focus{border-color:var(--accent);box-shadow:0 0 0 3px rgba(255,138,92,.2)}
 .btnp.go::before{display:none}
 .dirbar{display:flex;align-items:center;gap:12px;flex-wrap:wrap;margin-top:16px}
@@ -111,7 +112,7 @@ h1{font-size:38px;font-weight:800;letter-spacing:-.03em;line-height:1.1;margin:1
 .lockcard h2{margin:6px 0 0;font-size:26px;font-weight:800;letter-spacing:-.02em}
 .lockcard p{margin:0;color:var(--muted);font-size:14px}
 .lockcard .live{align-self:flex-start}
-.lockcard input{background:rgba(255,255,255,.05);border:1px solid var(--line2);border-radius:12px;padding:12px 14px;color:var(--text);font:500 15px Inter,inherit;outline:none}
+.lockcard input{background:rgba(255,255,255,.05);border:1px solid var(--line2);border-radius:12px;padding:12px 14px;color:var(--text);font:500 16px Inter,-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,sans-serif;outline:none}
 .lockcard input:focus{border-color:var(--accent);box-shadow:0 0 0 3px rgba(255,138,92,.2)}
 .lockcard .btnp{justify-content:center}
 .maphead{display:flex;justify-content:space-between;align-items:center;gap:12px}
@@ -1093,7 +1094,7 @@ function showLock(msg){
   setTimeout(() => $("lockPass").focus(), 50);
 }
 
-function startApp(){ $("lock").hidden = true; load(); schedule(); }
+function startApp(){ try { document.activeElement && document.activeElement.blur(); } catch (e) {} $("lock").hidden = true; window.scrollTo(0, 0); load(); schedule(); }
 
 function start(){
   if (!window.TRAFFIC_LOCKED) { startApp(); return; }
