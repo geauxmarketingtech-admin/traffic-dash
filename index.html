@@ -77,6 +77,19 @@ h1{font-size:38px;font-weight:800;letter-spacing:-.03em;line-height:1.1;margin:1
 .trendsub{font-size:13px;color:var(--muted);margin-top:2px}
 .trendfig{position:relative;height:150px;margin-top:12px}
 .trendfig svg{position:absolute;inset:0;width:100%;height:100%;overflow:visible}
+.shield{display:inline-flex;vertical-align:middle;line-height:0;margin:0 2px}
+.shield svg{height:22px;width:auto;display:block}
+.shield.tile svg{height:26px}
+.cell .lbl .shield{margin:4px auto 0;display:flex;justify-content:center}
+#roadBtns .shield svg{height:18px}
+#routeRows .shield svg{height:28px}
+.roadlbl{display:inline-flex;align-items:center;gap:3px;flex-wrap:wrap}
+.rowhd{display:flex;align-items:center;gap:6px;flex-wrap:wrap}
+.exittab{display:inline-block;background:#0B6E3B;color:#fff;font:800 10px/1 Arial,Helvetica,sans-serif;letter-spacing:.06em;padding:4px 6px;border-radius:4px;box-shadow:inset 0 0 0 1.5px rgba(255,255,255,.9),0 0 0 1px #0B6E3B;white-space:nowrap}
+.cell .lbl .exittab{margin:2px 0 3px}
+.gasl{display:flex;align-items:center;gap:12px;min-width:0}
+.gaslogo{width:36px;height:36px;border-radius:10px;flex:none;background:#fff;object-fit:contain;padding:4px;border:1px solid var(--line2)}
+.gasinit{display:grid;place-items:center;padding:0;color:#fff;font-size:13px;font-weight:800;border:0}
 .gasn{font-weight:600}
 .gasd{font-size:12px;color:var(--muted)}
 .gasa{display:flex;gap:6px;flex-wrap:wrap;justify-content:flex-end}
@@ -85,7 +98,7 @@ h1{font-size:38px;font-weight:800;letter-spacing:-.03em;line-height:1.1;margin:1
 .leaveby:empty{display:none}
 .lb{border:1px solid var(--line);border-radius:14px;padding:10px;background:rgba(255,255,255,.03);text-align:center}
 .lb .a{font-size:11px;color:var(--muted);text-transform:uppercase;letter-spacing:.06em}
-.lb .l{font-size:20px;font-weight:800;letter-spacing:-.02em;margin-top:2px}
+.lb .l{font-size:18px;font-weight:800;letter-spacing:-.02em;margin-top:2px;white-space:nowrap}
 .lb .m{font-size:11px;color:var(--faint);margin-top:2px}
 .lb.late .l{color:var(--faint);font-size:15px}
 .crash{position:sticky;top:0;z-index:20;padding:10px 12px 0;animation:rise .3s ease both}
@@ -367,6 +380,38 @@ let timer = null;
 
 const $ = id => document.getElementById(id);
 
+let shieldN = 0;
+function roadShield(name){
+  const m = String(name || "").trim().match(/^(I|US|LA)[\s-]?(\d{1,3})$/i);
+  if (!m) return null;
+  const t = m[1].toUpperCase(), num = m[2], fs = num.length > 2 ? 12.5 : 16;
+  const id = "sh" + (++shieldN);
+  let svg = "";
+  if (t === "I") {
+    svg = '<svg viewBox="0 0 40 42" aria-hidden="true"><defs><clipPath id="' + id + '"><path d="M6 5.5C13 8 27 8 34 5.5C36.5 11 36.5 20 34 26C31 32.5 25 36 20 38.5C15 36 9 32.5 6 26C3.5 20 3.5 11 6 5.5Z"/></clipPath></defs>'
+      + '<path d="M4 3C12 6 28 6 36 3C39 10 39 20 36 27C33 34 26 38 20 41C14 38 7 34 4 27C1 20 1 10 4 3Z" fill="#fff"/>'
+      + '<g clip-path="url(#' + id + ')"><rect x="0" y="0" width="40" height="42" fill="#1F4E9C"/><rect x="0" y="0" width="40" height="13" fill="#C8102E"/></g>'
+      + '<text x="20" y="11" text-anchor="middle" font-size="4.6" font-weight="800" fill="#fff" font-family="Arial,Helvetica,sans-serif" letter-spacing=".2">INTERSTATE</text>'
+      + '<text x="20" y="' + (num.length > 2 ? 28.5 : 30) + '" text-anchor="middle" font-size="' + fs + '" font-weight="800" fill="#fff" font-family="Arial,Helvetica,sans-serif">' + num + '</text></svg>';
+  } else if (t === "US") {
+    svg = '<svg viewBox="0 0 40 42" aria-hidden="true"><path d="M5 4H35C34 8 37 10 37 14C37 24 32 33 20 39C8 33 3 24 3 14C3 10 6 8 5 4Z" fill="#fff" stroke="#111" stroke-width="2.2"/>'
+      + '<text x="20" y="' + (num.length > 2 ? 26 : 27) + '" text-anchor="middle" font-size="' + fs + '" font-weight="800" fill="#111" font-family="Arial,Helvetica,sans-serif">' + num + '</text></svg>';
+  } else {
+    svg = '<svg viewBox="0 0 44 34" aria-hidden="true"><rect x="2" y="2" width="40" height="30" rx="5" fill="#fff" stroke="#111" stroke-width="2"/>'
+      + '<text x="22" y="10.5" text-anchor="middle" font-size="5" font-weight="800" fill="#111" font-family="Arial,Helvetica,sans-serif">LOUISIANA</text>'
+      + '<text x="22" y="' + (num.length > 2 ? 26.5 : 27.5) + '" text-anchor="middle" font-size="' + (num.length > 2 ? 13 : 15) + '" font-weight="800" fill="#111" font-family="Arial,Helvetica,sans-serif">' + num + '</text></svg>';
+  }
+  const sp = document.createElement("span"); sp.className = "shield"; sp.title = t + "-" + num; sp.innerHTML = svg;
+  return sp;
+}
+function exitTab(n){ const sp = document.createElement("span"); sp.className = "exittab"; sp.textContent = "EXIT " + n; return sp; }
+function roadLabel(name){
+  const wrap = document.createElement("span"); wrap.className = "roadlbl";
+  const parts = String(name || "").split(/(\b(?:I|US|LA)[\s-]?\d{1,3}\b)/);
+  parts.forEach(p => { if (!p) return; const sh = roadShield(p); if (sh) wrap.append(sh); else wrap.append(document.createTextNode(p)); });
+  return wrap;
+}
+
 function band(r){
   if (!r || r.error) return "b-none";
   if (r.closed) return "b-closed";
@@ -465,8 +510,10 @@ function render(results, pts){
     const u = document.createElement("div"); u.className = "u";
     u.textContent = r.error ? "no data" : r.closed ? "closed" : "mph";
     const lb = document.createElement("div"); lb.className = "lbl";
-    const lbB = document.createElement("b"); lbB.textContent = tag(pts[i]);
-    lb.append(lbB, document.createTextNode(pts[i].alt ? pts[i].road : short(pts[i])));
+    const lbB = document.createElement("b");
+    if (pts[i].exit) lbB.append(exitTab(pts[i].exit)); else lbB.textContent = tag(pts[i]);
+    if (pts[i].alt) { const sh = roadShield(pts[i].road); lb.append(lbB, sh ? (sh.classList.add("tile"), sh) : document.createTextNode(pts[i].road)); }
+    else lb.append(lbB, document.createTextNode(short(pts[i])));
     if (pts[i].alt && pts[i].town) { const tw = document.createElement("span"); tw.className = "tw"; tw.textContent = pts[i].town; lb.append(tw); }
     cell.append(v, u, lb);
     $("strip").append(cell);
@@ -509,7 +556,9 @@ function render(results, pts){
   results.forEach((r, i) => {
     const row = document.createElement("div"); row.className = "row";
     const left = document.createElement("div");
-    const nm = document.createElement("div"); nm.className = "n"; nm.textContent = tag(pts[i]) + " · " + pts[i].name;
+    const nm = document.createElement("div"); nm.className = "n rowhd";
+    if (pts[i].exit) { nm.append(exitTab(pts[i].exit), document.createTextNode(" " + pts[i].name)); }
+    else { nm.append(document.createTextNode(tag(pts[i]) + " \u00b7 "), roadLabel(pts[i].name)); }
     left.append(nm);
     const flags = [];
     if (exitMode() && !r.error && r.frc && r.frc !== "FRC0") flags.push("Not on the interstate (" + r.frc + "), point needs adjusting");
@@ -958,7 +1007,8 @@ function renderRoutes(best){
     row.title = "See live speeds on " + n;
     row.onclick = () => { road = n; load(); };
     const left = document.createElement("div");
-    const nm = document.createElement("div"); nm.className = "n"; nm.textContent = n;
+    const nm = document.createElement("div"); nm.className = "n rowhd";
+    const csh = roadShield(n); if (csh) nm.append(csh); nm.append(document.createTextNode(n));
     const hint = document.createElement("div"); hint.className = "d"; hint.style.textAlign = "left"; hint.style.fontSize = "12px";
     hint.textContent = n === road ? "Showing speeds above" : "Tap to see speeds";
     left.append(nm, hint);
@@ -1289,7 +1339,7 @@ async function updateGas(){
     const lists = await Promise.all(pts.map(async p => {
       const url = "https://api.tomtom.com/search/2/categorySearch/gas%20station.json?categorySet=7311&limit=3&radius=2500&lat=" + p.lat.toFixed(5) + "&lon=" + p.lon.toFixed(5) + "&key=" + encodeURIComponent(TOMTOM_KEY);
       const r = await fetch(url); const j = await r.json();
-      return (j.results || []).map(x => ({ id: x.id, name: (x.poi && x.poi.name) || "Gas station", brand: (x.poi && x.poi.brands && x.poi.brands[0] && x.poi.brands[0].name) || "", addr: (x.address && x.address.freeformAddress) || "", town: (x.address && (x.address.municipality || x.address.municipalitySubdivision)) || "", zip: (x.address && x.address.postalCode) || "", dist: x.dist || 0, lat: x.position.lat, lon: x.position.lon, f: p.f }));
+      return (j.results || []).map(x => ({ id: x.id, name: (x.poi && x.poi.name) || "Gas station", brand: (x.poi && x.poi.brands && x.poi.brands[0] && x.poi.brands[0].name) || "", addr: (x.address && x.address.freeformAddress) || "", town: (x.address && (x.address.municipality || x.address.municipalitySubdivision)) || "", zip: (x.address && x.address.postalCode) || "", dist: x.dist || 0, lat: x.position.lat, lon: x.position.lon, f: p.f, url: (x.poi && x.poi.url) || "" }));
     }));
     const seen = new Set(), all = [];
     lists.forEach(l => l.slice(0, 2).forEach(g => { if (!seen.has(g.id)) { seen.add(g.id); all.push(g); } }));
@@ -1299,16 +1349,48 @@ async function updateGas(){
   }
 }
 
+const BRAND_SITES = {
+  "circle k": "circlek.com", "shell": "shell.us", "exxon": "exxon.com", "mobil": "mobil.com", "chevron": "chevron.com",
+  "texaco": "texaco.com", "racetrac": "racetrac.com", "raceway": "racetrac.com", "murphy": "murphyusa.com", "walmart": "walmart.com",
+  "sam's": "samsclub.com", "costco": "costco.com", "valero": "valero.com", "marathon": "marathonbrand.com", "speedway": "speedway.com",
+  "love's": "loves.com", "buc-ee": "buc-ees.com", "kangaroo": "kangarooexpress.com", "conoco": "conoco.com", "phillips 66": "phillips66gas.com",
+  "citgo": "citgo.com", "bp": "bp.com", "amoco": "amoco.com", "sunoco": "sunoco.com", "rouses": "rouses.com", "spirit": "spiritgas.com",
+  "pilot": "pilotflyingj.com", "flying j": "pilotflyingj.com", "gulf": "gulfoil.com", "kroger": "kroger.com"
+};
+function brandSite(g){
+  const n = (g.brand + " " + g.name).toLowerCase();
+  for (const k in BRAND_SITES) if (n.indexOf(k) >= 0) return BRAND_SITES[k];
+  try { if (g.url) return new URL(/^https?:/.test(g.url) ? g.url : "https://" + g.url).hostname.replace(/^www\./, ""); } catch (e) {}
+  return "";
+}
+function brandBadge(g){
+  const name = (g.brand || g.name || "Gas").trim();
+  const init = name.split(/\s+/).map(w => w[0]).join("").slice(0, 2).toUpperCase();
+  let h = 0; for (const c of name) h = (h * 31 + c.charCodeAt(0)) % 360;
+  const b = document.createElement("span"); b.className = "gaslogo gasinit"; b.textContent = init;
+  b.style.background = "hsl(" + h + " 55% 32%)";
+  return b;
+}
+function brandLogo(g){
+  const site = brandSite(g);
+  if (!site) return brandBadge(g);
+  const img = document.createElement("img"); img.className = "gaslogo"; img.alt = ""; img.loading = "lazy";
+  img.src = "https://www.google.com/s2/favicons?domain=" + encodeURIComponent(site) + "&sz=64";
+  img.onerror = () => img.replaceWith(brandBadge(g));
+  return img;
+}
+
 function renderGas(list){
   const box = $("gasRows"); box.innerHTML = "";
   if (!list.length) { box.innerHTML = '<div class="row"><div class="d">No stations found near your route.</div></div>'; return; }
   list.forEach(g => {
     const row = document.createElement("div"); row.className = "row";
-    const l = document.createElement("div");
+    const l = document.createElement("div"); l.className = "gasl";
+    const tx = document.createElement("div");
     const n = document.createElement("div"); n.className = "gasn"; n.textContent = g.brand && g.name.indexOf(g.brand) < 0 ? g.brand + " · " + g.name : g.name;
     const d = document.createElement("div"); d.className = "gasd";
     d.textContent = (g.f < 0.3 ? "Near the start" : g.f > 0.7 ? "Near the end" : "Halfway") + (g.town ? ", " + g.town : "") + (g.dist ? " · " + (g.dist / 1609.34).toFixed(1) + " mi off route" : "");
-    l.append(n, d);
+    tx.append(n, d); l.append(brandLogo(g), tx);
     const a = document.createElement("div"); a.className = "gasa";
     const go = document.createElement("a"); go.target = "_blank"; go.rel = "noopener"; go.textContent = "Directions";
     go.href = "https://www.google.com/maps/dir/?api=1&destination=" + g.lat + "," + g.lon + "&travelmode=driving";
@@ -1344,7 +1426,9 @@ async function updateLeaveBy(){
       const r = await fetch(url); const j = await r.json();
       const sm = j.routes && j.routes[0] && j.routes[0].summary;
       if (!sm) return { h, target };
-      return { h, target, leave: new Date(sm.departureTime), mins: Math.round(sm.travelTimeInSeconds / 60) };
+      let leave = sm.departureTime ? new Date(sm.departureTime) : null;
+      if (!leave || isNaN(leave)) leave = new Date(target.getTime() - sm.travelTimeInSeconds * 1000);
+      return { h, target, leave, mins: Math.round(sm.travelTimeInSeconds / 60) };
     } catch (e) { return { h, target }; }
   }));
   const box = $("leaveBy"); box.innerHTML = "";
@@ -1474,6 +1558,7 @@ $("destForm").onsubmit = async e => {
 };
 $("destInput").oninput = () => { $("destErr").textContent = ""; };
 renderDest();
+document.querySelectorAll("#roadBtns button").forEach(b => { const sh = roadShield(b.dataset.road); if (sh) { b.textContent = ""; b.append(sh, document.createTextNode(" " + b.dataset.road)); } });
 $("crashX").onclick = () => { try { JSON.parse($("crash").dataset.ids || "[]").forEach(id => dismissed.add(id)); sessionStorage.setItem("crashDismissed", JSON.stringify([...dismissed])); } catch (e) {} $("crash").hidden = true; };
 $("trendBtn").onclick = () => { const b = $("trendBox"); b.hidden = !b.hidden; $("trendBtn").textContent = b.hidden ? "Price trend" : "Hide trend"; if (!b.hidden) loadTrend(); };
 document.querySelectorAll("#trendSeg button").forEach(b => { b.onclick = () => { trendRange = Number(b.dataset.r); document.querySelectorAll("#trendSeg button").forEach(x => x.classList.toggle("on", x === b)); drawTrend(); }; });
