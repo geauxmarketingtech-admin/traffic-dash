@@ -1285,7 +1285,7 @@ function buildSummary(withTimes){
     const f = fuelInfo();
     if (f && f.cost != null) parts.push("Gas for the trip runs about " + f.cost.toFixed(2).replace(/\.(\d\d)$/, " dollars and $1 cents") + ".");
   }
-  parts.push("Drive safe.");
+  parts.push("Now you better drive safe, Derrick.");
   return speakable(parts.join(" "));
 }
 
