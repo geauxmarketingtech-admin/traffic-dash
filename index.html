@@ -1297,7 +1297,7 @@ function buildSummary(withTimes){
   if (lastChips && lastChips.length) lastChips.forEach(c => { if (/active now|construction/.test(c)) parts.push(c.replace(/:.*$/, "") + "."); });
   const avg = avgSpeeds["I-12:" + dir];
   if (avg && Date.now() - avg.at < 20 * 60000) parts.push("Cars are moving at about " + avg.mph + " miles per hour on I-12.");
-  if (lastWx && lastWx.head) parts.push("Weather: " + lastWx.head.replace(/\u00b0/g, " degrees") + ".");
+  if (lastWx && lastWx.head && !/^Forecast for the drive/.test(lastWx.head)) parts.push("Weather: " + lastWx.head.replace(/\u00b0/g, " degrees") + ".");
   if (withTimes) {
     const e = etaInfo();
     if (e) parts.push("If you leave now, it will take about " + e.mins + " min on " + e.name + ", and you'll arrive around " + e.arrive + ".");
