@@ -1260,6 +1260,22 @@ function speakable(t){
     .replace(/\s+/g, " ").trim();
 }
 
+/* Say each road name a couple of times at most; later mentions drop "on I-12" or become "it". */
+function trimRoadRepeats(t){
+  const roads = ["I-12", "US 190", "LA 22"];
+  roads.forEach(r => {
+    const esc = r.replace(/[-]/g, "\\-");
+    let n = 0;
+    t = t.replace(new RegExp("(\\s(?:on|along) " + esc + "\\b)|(\\bwith " + esc + "\\b)|(\\b" + esc + "\\b)", "g"), (m, onR, withR) => {
+      n++;
+      if (n <= 2) return m;
+      if (onR) return "";
+      if (withR) return "with it";
+      return m;
+    });
+  });
+  return t.replace(/ ,/g, ",").replace(/ \./g, ".");
+}
 function buildSummary(withTimes){
   const parts = [];
   parts.push($("greet").textContent);
@@ -1289,7 +1305,7 @@ function buildSummary(withTimes){
     if (f && f.cost != null) parts.push("Gas for the trip runs about " + f.cost.toFixed(2).replace(/\.(\d\d)$/, " dollars and $1 cents") + ".");
   }
   parts.push("Now, Derrick, don't be speeding, and you better be driving safe.");
-  return speakable(parts.join(" "));
+  return speakable(trimRoadRepeats(parts.join(" ")));
 }
 
 function stamp(t){ return new Date(t).toLocaleTimeString([], { hour: "numeric", minute: "2-digit" }); }
